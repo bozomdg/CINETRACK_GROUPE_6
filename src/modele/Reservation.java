@@ -20,6 +20,8 @@ public class Reservation {
     // Tarif
     private String categorieTarif;
     private double montantTotal;
+    // Numéros des places choisies sur le plan (ex: "A1, A2"), vide si non attribuées
+    private String numerosPlaces = "";
 
     public Reservation() {}
 
@@ -58,6 +60,7 @@ public class Reservation {
     public String getRoleCompte() { return roleCompte; }
     public String getCategorieTarif() { return categorieTarif; }
     public double getMontantTotal() { return montantTotal; }
+    public String getNumerosPlaces() { return numerosPlaces; }
 
     // Setters
     public void setIdReservation(int id) { this.idReservation = id; }
@@ -70,11 +73,12 @@ public class Reservation {
     public void setRoleCompte(String role) { this.roleCompte = role; }
     public void setCategorieTarif(String cat) { this.categorieTarif = cat; }
     public void setMontantTotal(double montant) { this.montantTotal = montant; }
+    public void setNumerosPlaces(String numeros) { this.numerosPlaces = numeros; }
 
     @Override
     public String toString() {
         return "[Réservation #" + idReservation + "] " + prenomClient + " " + nomClient +
-               " | Séance#" + idSeance + " | " + nbPlaces + " place(s)" +
-               " | Par: " + roleCompte + "#" + idCompte;
+                " | Séance#" + idSeance + " | " + nbPlaces + " place(s)" +
+                " | Par: " + roleCompte + "#" + idCompte;
     }
 }

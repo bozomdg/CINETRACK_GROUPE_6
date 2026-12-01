@@ -44,15 +44,41 @@ public class SalleFxController implements Initializable {
     // ID de la salle sélectionnée (-1 = aucune)
     private int idSalleSelectionnee = -1;
 
+    // ───── Droits : le caissier consulte seulement ─────────────────────────
+    private boolean lectureSeule = false;
+
+    /** Appelé par MainFxController : le caissier n'a pas le droit de modifier. */
+    public void setCompteConnecte(modele.Compte compte) {
+        lectureSeule = compte != null && "caissier".equalsIgnoreCase(compte.getRole());
+        if (lectureSeule) {
+            // on retire le panneau de formulaire (zone de droite du BorderPane)
+            javafx.scene.Node n = tableSalles;
+            while (n != null && !(n instanceof javafx.scene.layout.BorderPane)) {
+                n = n.getParent();
+            }
+            if (n != null) {
+                ((javafx.scene.layout.BorderPane) n).setRight(null);
+            }
+        }
+    }
+
+    private boolean refuserSiLectureSeule() {
+        if (lectureSeule) {
+            afficherMessage("Action non autorisée pour un caissier.", true);
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         // Configuration des colonnes
         colIdSalle.setCellValueFactory(donnees ->
-            new SimpleIntegerProperty(donnees.getValue().getIdSalle()).asObject());
+                new SimpleIntegerProperty(donnees.getValue().getIdSalle()).asObject());
         colNomSalle.setCellValueFactory(donnees ->
-            new SimpleStringProperty(donnees.getValue().getNom()));
+                new SimpleStringProperty(donnees.getValue().getNom()));
         colCapacite.setCellValueFactory(donnees ->
-            new SimpleIntegerProperty(donnees.getValue().getCapacite()).asObject());
+                new SimpleIntegerProperty(donnees.getValue().getCapacite()).asObject());
 
         chargerSalles();
     }
@@ -89,6 +115,7 @@ public class SalleFxController implements Initializable {
 
     @FXML
     private void actionAjouter() {
+        if (refuserSiLectureSeule()) return;
         String nom = champNom.getText().trim();
         String capacite = champCapacite.getText().trim();
 
@@ -109,6 +136,7 @@ public class SalleFxController implements Initializable {
 
     @FXML
     private void actionModifier() {
+        if (refuserSiLectureSeule()) return;
         if (idSalleSelectionnee < 0) {
             afficherMessage("Sélectionnez une salle dans le tableau.", true);
             return;
@@ -134,6 +162,7 @@ public class SalleFxController implements Initializable {
 
     @FXML
     private void actionSupprimer() {
+        if (refuserSiLectureSeule()) return;
         if (idSalleSelectionnee < 0) {
             afficherMessage("Sélectionnez une salle dans le tableau.", true);
             return;

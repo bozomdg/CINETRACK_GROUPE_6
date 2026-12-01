@@ -1,4 +1,3 @@
-
 package service;
 
 import java.sql.SQLException;
@@ -127,7 +126,7 @@ public class SeanceService {
                 nbPlaces,
                 compteConnecte.getId(),
                 compteConnecte.getRole());
-        r.setCategorieTarif(categorieTarif != null ? categorieTarif : "NORMAL");
+        r.setCategorieTarif(normaliserCategorie(categorieTarif));
 
         return reservationDAO.insert(r);
     }
@@ -149,6 +148,13 @@ public class SeanceService {
     /** Réserve des places précises choisies sur le plan de salle */
     public boolean reserverPlacesChoisies(int idSeance, String nom, String prenom,
                                           List<String> places, Compte compteConnecte) throws ValidationException, SQLException {
+        return reserverPlacesChoisies(idSeance, nom, prenom, places, "NORMAL", compteConnecte);
+    }
+
+    /** Réserve des places précises choisies sur le plan, avec une catégorie tarifaire */
+    public boolean reserverPlacesChoisies(int idSeance, String nom, String prenom,
+                                          List<String> places, String categorieTarif,
+                                          Compte compteConnecte) throws ValidationException, SQLException {
 
         if (idSeance <= 0) {
             throw new ValidationException("Séance invalide.");
@@ -171,6 +177,8 @@ public class SeanceService {
                 compteConnecte.getId(),
                 compteConnecte.getRole());
 
+        r.setCategorieTarif(normaliserCategorie(categorieTarif));
+
         return reservationDAO.insertAvecPlaces(r, places);
     }
 
@@ -188,6 +196,18 @@ public class SeanceService {
             throw new ValidationException("Erreur lors de l'annulation de la réservation.");
         }
         return true;
+    }
+
+    /** Accepte uniquement les catégories connues de la base (NORMAL par défaut) */
+    private String normaliserCategorie(String categorie) {
+        if (categorie == null) {
+            return "NORMAL";
+        }
+        String c = categorie.trim().toUpperCase();
+        return switch (c) {
+            case "NORMAL", "ETUDIANT", "ENFANT", "SENIOR" -> c;
+            default -> "NORMAL";
+        };
     }
 
     /** Retourne true si le texte est null ou vide */

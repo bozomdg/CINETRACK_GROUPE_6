@@ -49,7 +49,7 @@
         <VBox styleClass="sidebar" prefWidth="220">
 
             <!-- Section Navigation -->
-            <Label text="NAVIGATION" styleClass="sidebar-title"/>
+            <Label fx:id="labelNavigation" text="NAVIGATION" styleClass="sidebar-title"/>
 
             <!-- Bouton Films  -->
             <Button fx:id="btnFilms"
@@ -69,8 +69,17 @@
                     styleClass="sidebar-btn"
                     onAction="#handleSalles"/>
 
+            <!-- Section Statistiques (manager uniquement) -->
+            <Label fx:id="labelAnalyse" text="ANALYSE" styleClass="sidebar-title"/>
+
+            <!-- Bouton Statistiques -->
+            <Button fx:id="btnStatistiques"
+                    text="  Statistiques"
+                    styleClass="sidebar-btn"
+                    onAction="#handleStatistiques"/>
+
             <!-- Section Administration  -->
-            <Label text="ADMINISTRATION" styleClass="sidebar-title"/>
+            <Label fx:id="labelAdministration" text="ADMINISTRATION" styleClass="sidebar-title"/>
 
             <!-- Bouton Gestionnaires  -->
             <Button fx:id="btnGestionnaires"

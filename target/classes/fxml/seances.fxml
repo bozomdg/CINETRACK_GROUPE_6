@@ -64,7 +64,7 @@
                        onMouseClicked="#handleSelectionSeance">
                 <columns>
                     <TableColumn fx:id="colIdSeance"    text="ID"       prefWidth="50"/>
-                    <TableColumn fx:id="colIdFilm"      text="Film ID"  prefWidth="80"/>
+                    <TableColumn fx:id="colIdFilm"      text="Film"     prefWidth="200"/>
                     <TableColumn fx:id="colIdSalle"     text="Salle ID" prefWidth="80"/>
                     <TableColumn fx:id="colDate"        text="Date"     prefWidth="120"/>
                     <TableColumn fx:id="colHeure"       text="Heure"    prefWidth="90"/>
@@ -85,6 +85,8 @@
             <VBox spacing="12" prefWidth="260"
                   style="-fx-background-color: white; -fx-padding: 20;">
 
+                <!-- Zone de gestion des séances (masquée pour le caissier) -->
+                <VBox fx:id="boxFormSeance" spacing="12">
                 <Label fx:id="labelTitreFormulaire"
                        text="Ajouter une séance"
                        styleClass="label-subtitle"/>
@@ -115,11 +117,15 @@
                            promptText="Ex: 120"
                            styleClass="text-field-modern"/>
 
+                </VBox>
+
                 <Label fx:id="labelMessage"
                        text=""
                        wrapText="true"
                        style="-fx-min-height: 20px;"/>
 
+                <!-- Boutons de gestion (masqués pour le caissier) -->
+                <VBox fx:id="boxBoutonsSeance" spacing="12">
                 <Button text="  Ajouter"
                         styleClass="btn-success"
                         onAction="#handleAjouter"
@@ -147,9 +153,10 @@
                         style="-fx-padding: 7 0 7 0;">
                     <VBox.margin><Insets top="4" bottom="10"/></VBox.margin>
                 </Button>
+                <Separator/>
+                </VBox>
 
                 <!-- SECTION RÉSERVATION -->
-                <Separator/>
                 <Label text="  Réservation de places" styleClass="label-subtitle"/>
                 <Label text="(Sélectionnez d'abord une séance)" styleClass="label-muted"/>
 
@@ -187,6 +194,9 @@
                         onAction="#handleChoisirPlaces"
                         prefWidth="Infinity"
                         style="-fx-padding: 9 0 9 0;"/>
+
+                <!-- Places choisies sur le plan (en attente de confirmation) -->
+                <Label fx:id="labelPlacesChoisies" text="" wrapText="true" styleClass="label-muted"/>
 
                 <Button text="  Voir les réservations"
                         styleClass="btn-secondary"

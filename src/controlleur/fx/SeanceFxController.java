@@ -1,4 +1,3 @@
-
 package controlleur.fx;
 
 import javafx.beans.property.SimpleIntegerProperty;
@@ -8,11 +7,16 @@ import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.*;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.VBox;
 
 import modele.Seance;
+import service.FilmService;
 import service.SeanceService;
 
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.ResourceBundle;
@@ -26,7 +30,7 @@ public class SeanceFxController implements Initializable {
     // ───── Éléments FXML ──────────────────────────────────────────────────
     @FXML private TableView<Seance>                tableSeances;
     @FXML private TableColumn<Seance, Integer>     colIdSeance;
-    @FXML private TableColumn<Seance, Integer>     colIdFilm;
+    @FXML private TableColumn<Seance, String>      colIdFilm;   // affiche le titre du film
     @FXML private TableColumn<Seance, Integer>     colIdSalle;
     @FXML private TableColumn<Seance, String>      colDate;
     @FXML private TableColumn<Seance, String>      colHeure;
@@ -44,17 +48,49 @@ public class SeanceFxController implements Initializable {
     @FXML private TextField   champNomClient;
     @FXML private TextField   champPrenomClient;
     @FXML private TextField   champNbPlaces;
+    @FXML private ComboBox<String> comboTarif;
+    @FXML private Label       labelPlacesChoisies;
+
+    // Zones de gestion des séances (masquées pour le caissier)
+    @FXML private VBox        boxFormSeance;
+    @FXML private VBox        boxBoutonsSeance;
 
     @FXML private Label       labelTitreFormulaire;
     @FXML private Label       labelMessage;
 
     // ───── Service & état ─────────────────────────────────────────────────
     private final SeanceService seanceService = new SeanceService();
+    private final FilmService filmService = new FilmService();
+    /** id du film -> titre, pour afficher le nom du film dans le tableau */
+    private final Map<Integer, String> titresFilms = new HashMap<>();
     private int idSeanceSelectionne = -1;
     private modele.Compte compteConnecte;
 
+    /** Places choisies sur le plan, en attente du clic sur « Confirmer la réservation » */
+    private final List<String> placesChoisies = new ArrayList<>();
+
     public void setCompteConnecte(modele.Compte compte) {
         this.compteConnecte = compte;
+
+        // Le caissier ne peut que réserver : on masque ajout / modification / suppression
+        boolean gestionAutorisee = peutGererSeances();
+        boxFormSeance.setVisible(gestionAutorisee);
+        boxFormSeance.setManaged(gestionAutorisee);
+        boxBoutonsSeance.setVisible(gestionAutorisee);
+        boxBoutonsSeance.setManaged(gestionAutorisee);
+    }
+
+    /** Le caissier n'a pas le droit d'ajouter, modifier ou supprimer une séance. */
+    private boolean peutGererSeances() {
+        return compteConnecte == null || !"caissier".equalsIgnoreCase(compteConnecte.getRole());
+    }
+
+    private boolean refuserSiCaissier() {
+        if (!peutGererSeances()) {
+            afficherMessage("Action non autorisée pour un caissier.", true);
+            return true;
+        }
+        return false;
     }
 
     // ───── Initialisation ─────────────────────────────────────────────────
@@ -65,8 +101,10 @@ public class SeanceFxController implements Initializable {
         // (Seance n'a pas de SimpleProperty donc on utilise des lambdas)
         colIdSeance.setCellValueFactory(data ->
                 new SimpleIntegerProperty(data.getValue().getIdSeance()).asObject());
-        colIdFilm.setCellValueFactory(data ->
-                new SimpleIntegerProperty(data.getValue().getIdFilm()).asObject());
+        colIdFilm.setCellValueFactory(data -> {
+            int idFilm = data.getValue().getIdFilm();
+            return new SimpleStringProperty(titresFilms.getOrDefault(idFilm, "Film #" + idFilm));
+        });
         colIdSalle.setCellValueFactory(data ->
                 new SimpleIntegerProperty(data.getValue().getIdSalle()).asObject());
         colDate.setCellValueFactory(data ->
@@ -97,12 +135,30 @@ public class SeanceFxController implements Initializable {
             }
         });
 
+        // Liste des tarifs / statuts client
+        comboTarif.setItems(FXCollections.observableArrayList(
+                "NORMAL", "ETUDIANT", "ENFANT", "SENIOR"));
+        comboTarif.getSelectionModel().selectFirst();
+
         chargerSeances();
     }
 
     // ───── Chargement ─────────────────────────────────────────────────────
 
+    /** Recharge la correspondance id film -> titre. */
+    private void chargerTitresFilms() {
+        try {
+            titresFilms.clear();
+            for (modele.Film f : filmService.getAllFilms()) {
+                titresFilms.put(f.getIdFilm(), f.getTitre());
+            }
+        } catch (Exception e) {
+            System.err.println("Impossible de charger les titres des films : " + e.getMessage());
+        }
+    }
+
     private void chargerSeances() {
+        chargerTitresFilms();
         try {
             List<Seance> seances = seanceService.getAllSeances();
             tableSeances.setItems(FXCollections.observableArrayList(seances));
@@ -128,6 +184,7 @@ public class SeanceFxController implements Initializable {
             return;
         }
         try {
+            chargerTitresFilms();
             List<Seance> seances = seanceService.getSeancesParDate(date);
             tableSeances.setItems(FXCollections.observableArrayList(seances));
         } catch (Exception e) {
@@ -140,6 +197,9 @@ public class SeanceFxController implements Initializable {
         Seance s = tableSeances.getSelectionModel().getSelectedItem();
         if (s == null) return;
 
+        if (s.getIdSeance() != idSeanceSelectionne) {
+            viderPlacesChoisies();
+        }
         idSeanceSelectionne = s.getIdSeance();
         champIdFilm.setText(String.valueOf(s.getIdFilm()));
         champIdSalle.setText(String.valueOf(s.getIdSalle()));
@@ -152,6 +212,7 @@ public class SeanceFxController implements Initializable {
 
     @FXML
     private void handleAjouter() {
+        if (refuserSiCaissier()) return;
         try {
             // SeanceService.ajouterSeance prend des String directement
             seanceService.ajouterSeance(
@@ -171,6 +232,7 @@ public class SeanceFxController implements Initializable {
 
     @FXML
     private void handleModifier() {
+        if (refuserSiCaissier()) return;
         if (idSeanceSelectionne < 0) {
             afficherMessage("Sélectionnez une séance dans le tableau.", true);
             return;
@@ -195,6 +257,7 @@ public class SeanceFxController implements Initializable {
 
     @FXML
     private void handleSupprimer() {
+        if (refuserSiCaissier()) return;
         if (idSeanceSelectionne < 0) {
             afficherMessage("Sélectionnez une séance dans le tableau.", true);
             return;
@@ -236,18 +299,32 @@ public class SeanceFxController implements Initializable {
         String nom = champNomClient.getText().trim();
         String prenom = champPrenomClient.getText().trim();
         String nbPlaces = champNbPlaces.getText().trim();
+        String tarif = comboTarif.getValue() != null ? comboTarif.getValue() : "NORMAL";
 
         if (compteConnecte == null) {
             compteConnecte = new modele.Compte(1, "gestionnaire", "", "gestionnaire");
         }
 
         try {
-            boolean succes = seanceService.reserverPlaces(idSeanceSelectionne, nom, prenom, nbPlaces, compteConnecte);
+            boolean succes;
+            if (!placesChoisies.isEmpty()) {
+                // Places choisies sur le plan : on les réserve maintenant, au clic sur Confirmer
+                succes = seanceService.reserverPlacesChoisies(
+                        idSeanceSelectionne, nom, prenom, placesChoisies, tarif, compteConnecte);
+            } else {
+                succes = seanceService.reserverPlaces(
+                        idSeanceSelectionne, nom, prenom, nbPlaces, tarif, compteConnecte);
+            }
+
             if (succes) {
-                afficherMessage("✔ Réservation effectuée pour " + prenom + " " + nom + " !", false);
+                String detail = placesChoisies.isEmpty() ? "" : " (places " + String.join(", ", placesChoisies) + ")";
+                afficherMessage("✔ Réservation confirmée pour " + prenom + " " + nom
+                        + detail + " — tarif " + tarif + ".", false);
                 champNomClient.clear();
                 champPrenomClient.clear();
                 champNbPlaces.clear();
+                viderPlacesChoisies();
+                comboTarif.getSelectionModel().selectFirst();
                 chargerSeances(); // Met à jour le nombre de places restantes
             } else {
                 afficherMessage("Échec de la réservation.", true);
@@ -257,24 +334,17 @@ public class SeanceFxController implements Initializable {
         }
     }
 
-    /** Ouvre le plan de la salle pour choisir les places en cliquant dessus */
+    /**
+     * Ouvre le plan de la salle pour choisir les places.
+     * Ne réserve RIEN : les places sont seulement mémorisées,
+     * la réservation est faite par « Confirmer la réservation ».
+     */
     @FXML
     private void handleChoisirPlaces() {
         Seance s = tableSeances.getSelectionModel().getSelectedItem();
         if (s == null) {
             afficherMessage("Sélectionnez d'abord une séance dans le tableau.", true);
             return;
-        }
-
-        String nom = champNomClient.getText().trim();
-        String prenom = champPrenomClient.getText().trim();
-        if (nom.isEmpty() || prenom.isEmpty()) {
-            afficherMessage("Renseignez le nom et le prénom du client avant de choisir les places.", true);
-            return;
-        }
-
-        if (compteConnecte == null) {
-            compteConnecte = new modele.Compte(1, "gestionnaire", "", "gestionnaire");
         }
 
         try {
@@ -286,24 +356,29 @@ public class SeanceFxController implements Initializable {
                     tableSeances.getScene().getWindow(), titre, capacite, occupees);
 
             if (choix.isEmpty()) {
-                return; // annulé
+                return; // annulé : on garde l'éventuel choix précédent
             }
 
-            boolean succes = seanceService.reserverPlacesChoisies(
-                    s.getIdSeance(), nom, prenom, choix, compteConnecte);
-            if (succes) {
-                afficherMessage("✔ Places " + String.join(", ", choix)
-                        + " réservées pour " + prenom + " " + nom + " !", false);
-                champNomClient.clear();
-                champPrenomClient.clear();
-                champNbPlaces.clear();
-                chargerSeances();
-            } else {
-                afficherMessage("Échec de la réservation.", true);
-            }
+            placesChoisies.clear();
+            placesChoisies.addAll(choix);
+            idSeanceSelectionne = s.getIdSeance();
+
+            // Le nombre de places suit le plan
+            champNbPlaces.setText(String.valueOf(choix.size()));
+            champNbPlaces.setDisable(true);
+            labelPlacesChoisies.setText("Places choisies : " + String.join(", ", choix)
+                    + "\n(cliquez sur « Confirmer la réservation » pour valider)");
+            afficherMessage("Places sélectionnées, pas encore réservées.", false);
         } catch (Exception e) {
             afficherMessage("Erreur : " + e.getMessage(), true);
         }
+    }
+
+    /** Oublie les places choisies sur le plan */
+    private void viderPlacesChoisies() {
+        placesChoisies.clear();
+        labelPlacesChoisies.setText("");
+        champNbPlaces.setDisable(false);
     }
 
     @FXML
@@ -324,15 +399,22 @@ public class SeanceFxController implements Initializable {
                 return;
             }
 
+            int totalPlaces = 0;
             StringBuilder sb = new StringBuilder();
-            sb.append(String.format("%-6s | %-20s | %-8s\n", "ID Res", "Client", "Places"));
-            sb.append("------------------------------------------\n");
+            sb.append(String.format("%-6s | %-20s | %-9s | %s\n", "ID Res", "Client", "Nb places", "N° des places"));
+            sb.append("-".repeat(70)).append("\n");
             for (modele.Reservation r : reservations) {
-                sb.append(String.format("#%-5d | %-20s | %-8d\n",
+                String numeros = (r.getNumerosPlaces() == null || r.getNumerosPlaces().isEmpty())
+                        ? "(non attribuées)" : r.getNumerosPlaces();
+                sb.append(String.format("#%-5d | %-20s | %-9d | %s\n",
                         r.getIdReservation(),
                         r.getPrenomClient() + " " + r.getNomClient(),
-                        r.getNbPlaces()));
+                        r.getNbPlaces(),
+                        numeros));
+                totalPlaces += r.getNbPlaces();
             }
+            sb.append("-".repeat(70)).append("\n");
+            sb.append("Total : ").append(totalPlaces).append(" place(s) réservée(s)\n");
 
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
             alert.setTitle("Réservations - Séance #" + idSeanceSelectionne);
@@ -340,6 +422,8 @@ public class SeanceFxController implements Initializable {
             TextArea textArea = new TextArea(sb.toString());
             textArea.setEditable(false);
             textArea.setWrapText(false);
+            textArea.setPrefWidth(620);
+            textArea.setPrefHeight(300);
             textArea.setStyle("-fx-font-family: monospace;");
             alert.getDialogPane().setContent(textArea);
             alert.showAndWait();
@@ -359,6 +443,7 @@ public class SeanceFxController implements Initializable {
         champHeure.clear();
         champPlaces.clear();
         labelTitreFormulaire.setText("Ajouter une séance");
+        viderPlacesChoisies();
         tableSeances.getSelectionModel().clearSelection();
         afficherMessage("", false);
     }

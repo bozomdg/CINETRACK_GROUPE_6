@@ -53,6 +53,32 @@ public class FilmFxController implements Initializable {
             "Science-Fiction", "Thriller", "Animation",
             "Documentaire", "Romance", "Aventure");
 
+    // ───── Droits : le caissier consulte seulement ─────────────────────────
+    private boolean lectureSeule = false;
+
+    /** Appelé par MainFxController : le caissier n'a pas le droit de modifier. */
+    public void setCompteConnecte(modele.Compte compte) {
+        lectureSeule = compte != null && "caissier".equalsIgnoreCase(compte.getRole());
+        if (lectureSeule) {
+            // on retire le panneau de formulaire (zone de droite du BorderPane)
+            javafx.scene.Node n = tableFilms;
+            while (n != null && !(n instanceof javafx.scene.layout.BorderPane)) {
+                n = n.getParent();
+            }
+            if (n != null) {
+                ((javafx.scene.layout.BorderPane) n).setRight(null);
+            }
+        }
+    }
+
+    private boolean refuserSiLectureSeule() {
+        if (lectureSeule) {
+            afficherMessage("Action non autorisée pour un caissier.", true);
+            return true;
+        }
+        return false;
+    }
+
     // methode imposee par l'interface Initializable (le nom ne peut pas changer)
     @Override
     public void initialize(URL emplacement, ResourceBundle ressources) {
@@ -125,6 +151,7 @@ public class FilmFxController implements Initializable {
 
     @FXML
     private void actionAjouter() {
+        if (refuserSiLectureSeule()) return;
         String titre = champTitre.getText().trim();
         String genre = comboGenre.getValue();
         String duree = champDuree.getText().trim();
@@ -149,6 +176,7 @@ public class FilmFxController implements Initializable {
 
     @FXML
     private void actionModifier() {
+        if (refuserSiLectureSeule()) return;
         if (idFilmSelectionne < 0) {
             afficherMessage("Sélectionnez un film dans le tableau.", true);
             return;
@@ -177,6 +205,7 @@ public class FilmFxController implements Initializable {
 
     @FXML
     private void actionSupprimer() {
+        if (refuserSiLectureSeule()) return;
         if (idFilmSelectionne < 0) {
             afficherMessage("Sélectionnez un film dans le tableau.", true);
             return;
