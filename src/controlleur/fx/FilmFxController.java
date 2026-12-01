@@ -32,8 +32,10 @@ public class FilmFxController implements Initializable {
     @FXML private TableColumn<Film, String> colGenre;
     @FXML private TableColumn<Film, String> colDuree;
     @FXML private TableColumn<Film, String> colSynopsis;
+    @FXML private TableColumn<Film, String> colNote;
 
     @FXML private ComboBox<String> comboFiltreGenre;
+    @FXML private TextField filtreTitre;
     @FXML private ComboBox<String> comboGenre;
 
     @FXML private TextField champTitre;
@@ -55,9 +57,11 @@ public class FilmFxController implements Initializable {
 
     // ───── Droits : le caissier consulte seulement ─────────────────────────
     private boolean lectureSeule = false;
+    private modele.Compte acteur;
 
     /** Appelé par MainFxController : le caissier n'a pas le droit de modifier. */
     public void setCompteConnecte(modele.Compte compte) {
+        acteur = compte;
         lectureSeule = compte != null && "caissier".equalsIgnoreCase(compte.getRole());
         if (lectureSeule) {
             // on retire le panneau de formulaire (zone de droite du BorderPane)
@@ -82,6 +86,8 @@ public class FilmFxController implements Initializable {
     // methode imposee par l'interface Initializable (le nom ne peut pas changer)
     @Override
     public void initialize(URL emplacement, ResourceBundle ressources) {
+        colNote.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getNote() == 0
+                ? "—" : String.format("%.1f", d.getValue().getNote())));
         // colonnes du tableau
         colId.setCellValueFactory(new PropertyValueFactory<>("idFilm"));
         colTitre.setCellValueFactory(new PropertyValueFactory<>("titre"));
@@ -98,6 +104,7 @@ public class FilmFxController implements Initializable {
         comboFiltreGenre.setItems(genresFiltre);
         comboFiltreGenre.getSelectionModel().selectFirst();
 
+        filtreTitre.textProperty().addListener((o, a, b) -> chargerFilms());
         chargerFilms();
     }
 
@@ -113,7 +120,9 @@ public class FilmFxController implements Initializable {
                 films = serviceFilm.rechercherParGenre(genreChoisi);
             }
 
-            tableFilms.setItems(FXCollections.observableArrayList(films));
+            String titre = filtreTitre.getText().strip().toLowerCase(java.util.Locale.ROOT);
+            tableFilms.setItems(FXCollections.observableArrayList(films.stream()
+                    .filter(f -> f.getTitre().toLowerCase(java.util.Locale.ROOT).contains(titre)).toList()));
         } catch (Exception e) {
             afficherMessage("Erreur de chargement : " + e.getMessage(), true);
         }
@@ -205,7 +214,10 @@ public class FilmFxController implements Initializable {
 
     @FXML
     private void actionSupprimer() {
-        if (refuserSiLectureSeule()) return;
+        if (acteur == null || !acteur.estAdministrateur()) {
+            afficherMessage("Suppression réservée à l’administrateur.", true);
+            return;
+        }
         if (idFilmSelectionne < 0) {
             afficherMessage("Sélectionnez un film dans le tableau.", true);
             return;
@@ -221,7 +233,7 @@ public class FilmFxController implements Initializable {
 
         if (reponse.isPresent() && reponse.get() == ButtonType.OK) {
             try {
-                serviceFilm.supprimerFilm(idFilmSelectionne);
+                serviceFilm.supprimerFilm(acteur, idFilmSelectionne);
 
                 viderFormulaire();
                 chargerFilms();

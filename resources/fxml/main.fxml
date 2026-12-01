@@ -69,6 +69,8 @@
                     styleClass="sidebar-btn"
                     onAction="#handleSalles"/>
 
+            <Button fx:id="btnClients" text="  Clients" styleClass="sidebar-btn" onAction="#handleClients"/>
+
             <!-- Section Statistiques (manager uniquement) -->
             <Label fx:id="labelAnalyse" text="ANALYSE" styleClass="sidebar-title"/>
 

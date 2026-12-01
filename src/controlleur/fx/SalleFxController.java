@@ -42,13 +42,17 @@ public class SalleFxController implements Initializable {
     private SalleService serviceSalle = new SalleService();
 
     // ID de la salle sélectionnée (-1 = aucune)
+    @FXML private TextField filtreNom;
+    @FXML private TextField filtreCapacite;
     private int idSalleSelectionnee = -1;
 
     // ───── Droits : le caissier consulte seulement ─────────────────────────
     private boolean lectureSeule = false;
+    private modele.Compte acteur;
 
     /** Appelé par MainFxController : le caissier n'a pas le droit de modifier. */
     public void setCompteConnecte(modele.Compte compte) {
+        acteur = compte;
         lectureSeule = compte != null && "caissier".equalsIgnoreCase(compte.getRole());
         if (lectureSeule) {
             // on retire le panneau de formulaire (zone de droite du BorderPane)
@@ -86,7 +90,16 @@ public class SalleFxController implements Initializable {
     // Charge les salles dans le tableau
     private void chargerSalles() {
         try {
-            List<Salle> salles = serviceSalle.getAllSalles();
+            String nom = filtreNom.getText().strip().toLowerCase(java.util.Locale.ROOT);
+            String capacite = filtreCapacite.getText().strip();
+            if (!capacite.isEmpty() && !capacite.matches("[0-9]{1,9}")) {
+                afficherMessage("La capacité minimale doit être un entier positif.", true);
+                return;
+            }
+            int minimum = capacite.isEmpty() ? 0 : Integer.parseInt(capacite);
+            List<Salle> salles = serviceSalle.getAllSalles().stream()
+                    .filter(s -> s.getNom().toLowerCase(java.util.Locale.ROOT).contains(nom))
+                    .filter(s -> s.getCapacite() >= minimum).toList();
             tableSalles.setItems(FXCollections.observableArrayList(salles));
         } catch (Exception e) {
             afficherMessage("Erreur de chargement : " + e.getMessage(), true);
@@ -162,7 +175,10 @@ public class SalleFxController implements Initializable {
 
     @FXML
     private void actionSupprimer() {
-        if (refuserSiLectureSeule()) return;
+        if (acteur == null || !acteur.estAdministrateur()) {
+            afficherMessage("Suppression réservée à l’administrateur.", true);
+            return;
+        }
         if (idSalleSelectionnee < 0) {
             afficherMessage("Sélectionnez une salle dans le tableau.", true);
             return;
@@ -176,7 +192,7 @@ public class SalleFxController implements Initializable {
         Optional<ButtonType> reponse = alerte.showAndWait();
         if (reponse.isPresent() && reponse.get() == ButtonType.OK) {
             try {
-                serviceSalle.supprimerSalle(idSalleSelectionnee);
+                serviceSalle.supprimerSalle(acteur, idSalleSelectionnee);
                 viderFormulaire();
                 chargerSalles();
                 afficherMessage("✔ Salle supprimée.", false);

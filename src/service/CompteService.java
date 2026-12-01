@@ -41,9 +41,14 @@ public class CompteService {
             throw new ValidationException("Champs obligatoires.");
         }
 
-        Compte compte = compteDAO.findByUsernameAndPassword(username.trim(), password);
+        Compte compte;
+        try { compte = compteDAO.findByUsernameAndPassword(username.trim(), password); }
+        catch (java.sql.SQLException e) {
+            if ("42703".equals(e.getSQLState())) throw new ValidationException("Appliquez la migration CineTrack dans PostgreSQL.");
+            throw new ValidationException("Connexion à PostgreSQL impossible. Vérifiez la configuration.");
+        }
         if (compte == null) {
-            throw new ValidationException("Identifiants incorrects.");
+            throw new ValidationException("Identifiants incorrects ou compte bloqué. Contactez votre administrateur.");
         }
         return compte;
     }
@@ -101,6 +106,17 @@ public class CompteService {
     /**
      * Récupère l'historique des logs d'activité sur les gestionnaires.
      */
+    public void debloquer(Compte acteur,int id) throws ValidationException {
+        if (acteur==null || !acteur.estAdministrateur()) throw new ValidationException("Action réservée à l'administrateur.");
+        try {
+            if (!compteDAO.debloquer(id,acteur.getId())) throw new ValidationException("Ce compte n'est pas bloqué.");
+        } catch (java.sql.SQLException e) { throw new ValidationException("Déblocage impossible."); }
+    }
+
+    public void fermerSession(Compte acteur) {
+        if (acteur!=null) LogGestionnaireDaoImpl.ajouter(acteur.getId(),"Déconnexion");
+    }
+
     public List<LogGestionnaire> getLogsActivite() {
         return logDAO.findAll();
     }

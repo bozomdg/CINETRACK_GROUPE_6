@@ -1,355 +1,150 @@
 package dao;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-
 import connexion.DatabaseConnection;
 import modele.Reservation;
+import modele.Tarif;
 
-/**
- * Accès à la base de données pour les réservations.
- */
+import java.sql.*;
+import java.util.*;
+
 public class ReservationDaoImpl implements ReservationDaoInterface {
+    @Override public List<Reservation> findBySeance(int idSeance) { return lire(idSeance); }
+    @Override public List<Reservation> findAll() { return lire(null); }
 
-    /** Retourne les réservations d'une séance */
-    @Override
-    public List<Reservation> findBySeance(int idSeance) {
-        List<Reservation> liste = new ArrayList<>();
-        String sql = "SELECT r.id_reservation, r.id_seance, c.nom_client, c.prenom AS prenom_client, "
-                + "r.nb_place AS nb_places, r.id_client "
-                + "FROM reservation r "
-                + "JOIN client c ON r.id_client = c.id_client "
-                + "WHERE r.id_seance = ? "
-                + "ORDER BY r.id_reservation DESC";
-
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setInt(1, idSeance);
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
-                Reservation r = new Reservation(
-                        rs.getInt("id_reservation"),
-                        rs.getInt("id_seance"),
-                        rs.getString("nom_client"),
-                        rs.getString("prenom_client"),
-                        rs.getInt("nb_places"),
-                        new Timestamp(System.currentTimeMillis()),
-                        rs.getInt("id_client"),
-                        "client");
-                liste.add(r);
-            }
-
-            // Numéros des places (réservations faites avec le plan de salle)
-            try (PreparedStatement ps2 = con.prepareStatement(
-                    "SELECT id_reservation, numero_place FROM place_reservee WHERE id_seance = ?")) {
-                ps2.setInt(1, idSeance);
-                java.util.Map<Integer, List<String>> parReservation = new java.util.HashMap<>();
-                try (ResultSet rs2 = ps2.executeQuery()) {
-                    while (rs2.next()) {
-                        parReservation
-                                .computeIfAbsent(rs2.getInt("id_reservation"), k -> new ArrayList<>())
-                                .add(rs2.getString("numero_place"));
-                    }
+    private List<Reservation> lire(Integer idSeance) {
+        String sql = """
+                SELECT r.id_reservation,r.id_seance,c.nom_client,c.prenom,r.nb_place,r.id_client,
+                       r.statut,r.prix_unitaire,t.categorie,
+                       (SELECT string_agg(p.numero_place, ', ' ORDER BY p.numero_place)
+                         FROM place_reservee p WHERE p.id_reservation=r.id_reservation) AS places,
+                       (SELECT string_agg('CT-' || b.id_billet, ', ' ORDER BY b.rang)
+                         FROM billet b WHERE b.id_reservation=r.id_reservation) AS billets
+                FROM reservation r JOIN client c USING(id_client) JOIN tarif t USING(id_tarif)
+                """ + (idSeance == null ? "" : " WHERE r.id_seance=? ") + " ORDER BY r.id_reservation DESC";
+        List<Reservation> reservations = new ArrayList<>();
+        try (Connection c=DatabaseConnection.getConnection(); PreparedStatement ps=c.prepareStatement(sql)) {
+            if (idSeance != null) ps.setInt(1,idSeance);
+            try (ResultSet rs=ps.executeQuery()) {
+                while (rs.next()) {
+                    Reservation r=new Reservation(rs.getInt("id_reservation"),rs.getInt("id_seance"),
+                            rs.getString("nom_client"),rs.getString("prenom"),rs.getInt("nb_place"),
+                            null,rs.getInt("id_client"),"client");
+                    r.setStatut(rs.getString("statut"));
+                    r.setCategorieTarif(rs.getString("categorie"));
+                    r.setPrixUnitaire(rs.getBigDecimal("prix_unitaire"));
+                    r.setNumerosPlaces(rs.getString("places"));
+                    r.setBillets(rs.getString("billets"));
+                    reservations.add(r);
                 }
-                for (Reservation r : liste) {
-                    List<String> numeros = parReservation.get(r.getIdReservation());
-                    if (numeros != null) {
-                        numeros.sort(ReservationDaoImpl::comparerPlaces);
-                        r.setNumerosPlaces(String.join(", ", numeros));
-                    }
-                }
-            } catch (SQLException e2) {
-                System.err.println("Erreur lecture des places : " + e2.getMessage());
             }
-
         } catch (SQLException e) {
-            System.err.println("Erreur findBySeance : " + e.getMessage());
+            throw new IllegalStateException("Impossible de lire les réservations. Vérifiez la migration SQL.",e);
         }
-        return liste;
+        return reservations;
     }
 
-    /** Trie les places par rangée puis par numéro (A2 avant A10) */
-    private static int comparerPlaces(String a, String b) {
-        String ra = a.replaceAll("\\d", "");
-        String rb = b.replaceAll("\\d", "");
-        int c = ra.compareTo(rb);
-        if (c != 0) {
-            return c;
+    @Override public List<Tarif> findTarifs() throws SQLException {
+        List<Tarif> tarifs = new ArrayList<>();
+        try (Connection c=DatabaseConnection.getConnection();
+             PreparedStatement ps=c.prepareStatement("SELECT categorie,prix FROM tarif ORDER BY categorie");
+             ResultSet rs=ps.executeQuery()) {
+            while (rs.next()) tarifs.add(new Tarif(rs.getString(1),rs.getBigDecimal(2)));
         }
-        String na = a.replaceAll("\\D", "");
-        String nb = b.replaceAll("\\D", "");
-        if (na.isEmpty() || nb.isEmpty()) {
-            return a.compareTo(b);
-        }
-        return Integer.compare(Integer.parseInt(na), Integer.parseInt(nb));
+        return tarifs;
     }
 
-    /** Retourne toutes les réservations */
-    @Override
-    public List<Reservation> findAll() {
-        List<Reservation> liste = new ArrayList<>();
-        String sql = "SELECT r.id_reservation, r.id_seance, c.nom_client, c.prenom AS prenom_client, "
-                + "r.nb_place AS nb_places, r.id_client "
-                + "FROM reservation r "
-                + "JOIN client c ON r.id_client = c.id_client "
-                + "ORDER BY r.id_reservation DESC";
-
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
-                Reservation r = new Reservation(
-                        rs.getInt("id_reservation"),
-                        rs.getInt("id_seance"),
-                        rs.getString("nom_client"),
-                        rs.getString("prenom_client"),
-                        rs.getInt("nb_places"),
-                        new Timestamp(System.currentTimeMillis()),
-                        rs.getInt("id_client"),
-                        "client");
-                liste.add(r);
+    @Override public Set<String> findPlacesOccupees(int idSeance) {
+        Set<String> places=new HashSet<>();
+        try (Connection c=DatabaseConnection.getConnection();
+             PreparedStatement ps=c.prepareStatement("SELECT numero_place FROM place_reservee WHERE id_seance=?")) {
+            ps.setInt(1,idSeance);
+            try (ResultSet rs=ps.executeQuery()) {
+                while (rs.next()) places.add(rs.getString(1));
             }
-
         } catch (SQLException e) {
-            System.err.println("Erreur findAll : " + e.getMessage());
-        }
-        return liste;
-    }
-
-    /** Ajoute une réservation */
-    @Override
-    public boolean insert(Reservation r) throws SQLException {
-        try (Connection con = DatabaseConnection.getConnection()) {
-
-            // 0. Tarif choisi (vérifié avant de toucher aux places)
-            int idTarif = trouverIdTarif(con, r.getCategorieTarif());
-
-            // 1. Retirer les places de la séance (marche seulement s'il y en a assez)
-            String sqlPlaces = "UPDATE seance SET place_dispo = place_dispo - ? "
-                    + "WHERE id_seance = ? AND place_dispo >= ?";
-            PreparedStatement ps1 = con.prepareStatement(sqlPlaces);
-            ps1.setInt(1, r.getNbPlaces());
-            ps1.setInt(2, r.getIdSeance());
-            ps1.setInt(3, r.getNbPlaces());
-            int lignes = ps1.executeUpdate();
-            ps1.close();
-
-            if (lignes == 0) {
-                throw new SQLException("Places insuffisantes pour cette séance.");
-            }
-
-            // 2. Chercher le client
-            int idClient = -1;
-            String sqlChercher = "SELECT id_client FROM client WHERE nom_client = ? AND prenom = ?";
-            PreparedStatement ps2 = con.prepareStatement(sqlChercher);
-            ps2.setString(1, r.getNomClient());
-            ps2.setString(2, r.getPrenomClient());
-            ResultSet rs2 = ps2.executeQuery();
-            if (rs2.next()) {
-                idClient = rs2.getInt("id_client");
-            }
-            ps2.close();
-
-            // 3. Si le client n'existe pas, on le crée
-            if (idClient == -1) {
-                String sqlCreer = "INSERT INTO client (nom_client, prenom) VALUES (?, ?) RETURNING id_client";
-                PreparedStatement ps3 = con.prepareStatement(sqlCreer);
-                ps3.setString(1, r.getNomClient());
-                ps3.setString(2, r.getPrenomClient());
-                ResultSet rs3 = ps3.executeQuery();
-                if (rs3.next()) {
-                    idClient = rs3.getInt("id_client");
-                }
-                ps3.close();
-            }
-
-            // 5. Enregistrer la réservation
-            String sqlReservation = "INSERT INTO reservation (nb_place, statut, id_client, id_seance, id_tarif) "
-                    + "VALUES (?, 'CONFIRMEE', ?, ?, ?)";
-            PreparedStatement ps5 = con.prepareStatement(sqlReservation);
-            ps5.setInt(1, r.getNbPlaces());
-            ps5.setInt(2, idClient);
-            ps5.setInt(3, r.getIdSeance());
-            ps5.setInt(4, idTarif);
-            ps5.executeUpdate();
-            ps5.close();
-
-            return true;
-        }
-    }
-
-    /** Retourne l'id du tarif correspondant à la catégorie choisie. */
-    private int trouverIdTarif(Connection con, String categorie) throws SQLException {
-        String cat = (categorie == null || categorie.isBlank()) ? "NORMAL" : categorie.trim().toUpperCase();
-        try (PreparedStatement ps = con.prepareStatement(
-                "SELECT id_tarif FROM tarif WHERE categorie = ?::categorie_tarif")) {
-            ps.setString(1, cat);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt("id_tarif");
-                }
-            }
-        }
-        throw new SQLException("Tarif introuvable pour la catégorie : " + cat);
-    }
-
-    /** Retourne les numéros de places déjà prises pour une séance */
-    @Override
-    public Set<String> findPlacesOccupees(int idSeance) {
-        Set<String> places = new HashSet<>();
-        String sql = "SELECT numero_place FROM place_reservee WHERE id_seance = ?";
-
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setInt(1, idSeance);
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                places.add(rs.getString("numero_place"));
-            }
-
-        } catch (SQLException e) {
-            System.err.println("Erreur findPlacesOccupees : " + e.getMessage());
+            throw new IllegalStateException("Impossible de lire les places réservées.",e);
         }
         return places;
     }
 
-    /** Ajoute une réservation avec des places précises (tout ou rien) */
-    @Override
-    public boolean insertAvecPlaces(Reservation r, List<String> numerosPlaces) throws SQLException {
-        try (Connection con = DatabaseConnection.getConnection()) {
-            con.setAutoCommit(false);
+    @Override public boolean insert(Reservation r) throws SQLException { return insertAvecPlaces(r,List.of()); }
+
+    @Override public boolean insertAvecPlaces(Reservation r,List<String> numeros) throws SQLException {
+        try (Connection c=DatabaseConnection.getConnection()) {
+            c.setAutoCommit(false);
             try {
-                // 1. Retirer les places de la séance
-                PreparedStatement ps1 = con.prepareStatement(
-                        "UPDATE seance SET place_dispo = place_dispo - ? "
-                                + "WHERE id_seance = ? AND place_dispo >= ?");
-                ps1.setInt(1, numerosPlaces.size());
-                ps1.setInt(2, r.getIdSeance());
-                ps1.setInt(3, numerosPlaces.size());
-                int lignes = ps1.executeUpdate();
-                ps1.close();
-                if (lignes == 0) {
-                    throw new SQLException("Places insuffisantes pour cette séance.");
+                int tarif=idTarif(c,r.getCategorieTarif());
+                int client=r.getIdClient()!=null ? r.getIdClient() : idClient(c,r.getNomClient(),r.getPrenomClient());
+                int id;
+                // Le trigger retire les places et crée exactement un billet par place.
+                try (PreparedStatement ps=c.prepareStatement("""
+                     INSERT INTO reservation(nb_place,statut,id_client,id_seance,id_tarif)
+                       VALUES(?,'CONFIRMEE',?,?,?) RETURNING id_reservation
+                     """)) {
+                    ps.setInt(1,r.getNbPlaces()); ps.setInt(2,client);
+                    ps.setInt(3,r.getIdSeance()); ps.setInt(4,tarif);
+                    try (ResultSet rs=ps.executeQuery()) { rs.next(); id=rs.getInt(1); }
                 }
-
-                // 2. Chercher ou créer le client
-                int idClient = -1;
-                PreparedStatement ps2 = con.prepareStatement(
-                        "SELECT id_client FROM client WHERE nom_client = ? AND prenom = ?");
-                ps2.setString(1, r.getNomClient());
-                ps2.setString(2, r.getPrenomClient());
-                ResultSet rs2 = ps2.executeQuery();
-                if (rs2.next()) {
-                    idClient = rs2.getInt("id_client");
-                }
-                ps2.close();
-
-                if (idClient == -1) {
-                    PreparedStatement ps3 = con.prepareStatement(
-                            "INSERT INTO client (nom_client, prenom) VALUES (?, ?) RETURNING id_client");
-                    ps3.setString(1, r.getNomClient());
-                    ps3.setString(2, r.getPrenomClient());
-                    ResultSet rs3 = ps3.executeQuery();
-                    if (rs3.next()) {
-                        idClient = rs3.getInt("id_client");
+                if (!numeros.isEmpty()) {
+                    try (PreparedStatement ps=c.prepareStatement("""
+                            INSERT INTO place_reservee(numero_place,id_seance,id_reservation) VALUES(?,?,?)
+                            """)) {
+                        for (String numero : numeros) {
+                            ps.setString(1,numero); ps.setInt(2,r.getIdSeance()); ps.setInt(3,id); ps.addBatch();
+                        }
+                        ps.executeBatch();
                     }
-                    ps3.close();
                 }
-
-                // 3. Tarif choisi (NORMAL, ETUDIANT, ENFANT, SENIOR)
-                int idTarif = trouverIdTarif(con, r.getCategorieTarif());
-
-                // 4. Enregistrer la réservation et récupérer son id
-                int idReservation = -1;
-                PreparedStatement ps5 = con.prepareStatement(
-                        "INSERT INTO reservation (nb_place, statut, id_client, id_seance, id_tarif) "
-                                + "VALUES (?, 'CONFIRMEE', ?, ?, ?) RETURNING id_reservation");
-                ps5.setInt(1, numerosPlaces.size());
-                ps5.setInt(2, idClient);
-                ps5.setInt(3, r.getIdSeance());
-                ps5.setInt(4, idTarif);
-                ResultSet rs5 = ps5.executeQuery();
-                if (rs5.next()) {
-                    idReservation = rs5.getInt("id_reservation");
-                }
-                ps5.close();
-
-                // 5. Enregistrer chaque place choisie
-                PreparedStatement ps6 = con.prepareStatement(
-                        "INSERT INTO place_reservee (numero_place, id_seance, id_reservation) VALUES (?, ?, ?)");
-                for (String numero : numerosPlaces) {
-                    ps6.setString(1, numero);
-                    ps6.setInt(2, r.getIdSeance());
-                    ps6.setInt(3, idReservation);
-                    ps6.addBatch();
-                }
-                ps6.executeBatch();
-                ps6.close();
-
-                con.commit();
+                c.commit();
+                r.setIdReservation(id);
                 return true;
-
             } catch (SQLException e) {
-                con.rollback();
-                // 23505 = violation d'unicité : une des places a été prise entre-temps
-                if ("23505".equals(e.getSQLState())) {
-                    throw new SQLException("Une des places choisies vient d'être réservée par quelqu'un d'autre.");
-                }
-                throw e;
+                c.rollback();
+                if ("23505".equals(e.getSQLState()))
+                    throw new SQLException("Une des places choisies est déjà réservée.",e);
+                if ("P0001".equals(e.getSQLState()))
+                    throw new SQLException("Séance indisponible ou nombre de places insuffisant.",e);
+                if (e.getSQLState() == null) throw e; // messages métier créés ci-dessous
+                throw new SQLException("Impossible d'enregistrer la réservation.",e);
             }
         }
     }
 
-    /** Annule une réservation et rend les places à la séance */
-    @Override
-    public boolean delete(int idReservation) {
-        try (Connection con = DatabaseConnection.getConnection()) {
+    private int idTarif(Connection c,String categorie) throws SQLException {
+        try (PreparedStatement ps=c.prepareStatement("SELECT id_tarif FROM tarif WHERE categorie::text=?")) {
+            ps.setString(1,categorie);
+            try (ResultSet r=ps.executeQuery()) { if (r.next()) return r.getInt(1); }
+        }
+        throw new SQLException("Tarif introuvable. Rafraîchissez la liste.");
+    }
 
-            // 1. Chercher la réservation
-            String sqlChercher = "SELECT id_seance, nb_place FROM reservation WHERE id_reservation = ?";
-            PreparedStatement ps1 = con.prepareStatement(sqlChercher);
-            ps1.setInt(1, idReservation);
-            ResultSet rs = ps1.executeQuery();
-
-            if (!rs.next()) {
-                ps1.close();
-                return false; // réservation introuvable
+    private int idClient(Connection c,String nom,String prenom) throws SQLException {
+        try (PreparedStatement ps=c.prepareStatement("SELECT id_client FROM client WHERE nom_client=? AND prenom=? ORDER BY id_client LIMIT 2")) {
+            ps.setString(1,nom); ps.setString(2,prenom);
+            try (ResultSet r=ps.executeQuery()) {
+                if (r.next()) {
+                    int id=r.getInt(1);
+                    if (r.next()) throw new SQLException("Plusieurs clients portent ce nom. Sélectionnez une fiche client.");
+                    return id;
+                }
             }
-            int idSeance = rs.getInt("id_seance");
-            int nbPlaces = rs.getInt("nb_place");
-            ps1.close();
+        }
+        try (PreparedStatement ps=c.prepareStatement("INSERT INTO client(nom_client,prenom) VALUES(?,?) RETURNING id_client")) {
+            ps.setString(1,nom); ps.setString(2,prenom);
+            try (ResultSet r=ps.executeQuery()) { r.next(); return r.getInt(1); }
+        }
+    }
 
-            // 2. Supprimer la réservation
-            PreparedStatement ps2 = con.prepareStatement("DELETE FROM reservation WHERE id_reservation = ?");
-            ps2.setInt(1, idReservation);
-            ps2.executeUpdate();
-            ps2.close();
-
-            // 3. Rendre les places à la séance
-            String sqlPlaces = "UPDATE seance SET place_dispo = place_dispo + ? WHERE id_seance = ?";
-            PreparedStatement ps3 = con.prepareStatement(sqlPlaces);
-            ps3.setInt(1, nbPlaces);
-            ps3.setInt(2, idSeance);
-            ps3.executeUpdate();
-            ps3.close();
-
+    @Override public boolean annuler(int idReservation,Integer acteur) throws SQLException {
+        try (Connection c=DatabaseConnection.getConnection();
+             PreparedStatement ps=c.prepareStatement("CALL ct_annuler_reservation(?,?)")) {
+            ps.setInt(1,idReservation);
+            if (acteur==null) ps.setNull(2,Types.INTEGER); else ps.setInt(2,acteur);
+            ps.execute();
             return true;
-
         } catch (SQLException e) {
-            System.err.println("Erreur delete réservation : " + e.getMessage());
-            return false;
+            if ("P0001".equals(e.getSQLState())) return false;
+            throw e;
         }
     }
 }

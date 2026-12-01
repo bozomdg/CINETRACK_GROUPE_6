@@ -6,6 +6,10 @@ package modele;
  */
 public class Compte {
     private int id;
+    private boolean bloque;
+    public boolean estBloque() { return bloque; }
+    public void setBloque(boolean bloque) { this.bloque=bloque; }
+    public boolean estAdministrateur() { return "admin".equalsIgnoreCase(role); }
     private String username;
     private String password;
     private String role; // "admin" ou "gestionnaire"

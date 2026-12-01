@@ -10,6 +10,9 @@ public class Reservation {
 
     private int idReservation;
     private int idSeance;
+    private Integer idClient;
+    public Integer getIdClient() { return idClient; }
+    public void setIdClient(Integer idClient) { this.idClient=idClient; }
     private String nomClient;
     private String prenomClient;
     private int nbPlaces;
@@ -19,6 +22,9 @@ public class Reservation {
     private String roleCompte;
     // Tarif
     private String categorieTarif;
+    private String statut;
+    private java.math.BigDecimal prixUnitaire;
+    private String billets;
     private double montantTotal;
     // Numéros des places choisies sur le plan (ex: "A1, A2"), vide si non attribuées
     private String numerosPlaces = "";
@@ -58,6 +64,12 @@ public class Reservation {
     public Timestamp getDateReservation() { return dateReservation; }
     public int getIdCompte() { return idCompte; }
     public String getRoleCompte() { return roleCompte; }
+    public String getStatut() { return statut; }
+    public void setStatut(String statut) { this.statut = statut; }
+    public java.math.BigDecimal getPrixUnitaire() { return prixUnitaire; }
+    public void setPrixUnitaire(java.math.BigDecimal prix) { this.prixUnitaire = prix; }
+    public String getBillets() { return billets; }
+    public void setBillets(String billets) { this.billets = billets; }
     public String getCategorieTarif() { return categorieTarif; }
     public double getMontantTotal() { return montantTotal; }
     public String getNumerosPlaces() { return numerosPlaces; }

@@ -33,6 +33,9 @@ public class GestionnaireFxController implements Initializable {
 
     // ───── Service ────────────────────────────────────────────────────────
     private final CompteService compteService = new CompteService();
+    private Compte acteur;
+
+    public void setCompteConnecte(Compte compte) { acteur = compte; }
 
     // ───── Initialisation ─────────────────────────────────────────────────
     @Override
@@ -43,7 +46,7 @@ public class GestionnaireFxController implements Initializable {
         colUsername.setCellValueFactory(data ->
             new SimpleStringProperty(data.getValue().getUsername()));
         colRoleCompte.setCellValueFactory(data ->
-            new SimpleStringProperty(data.getValue().getRole()));
+            new SimpleStringProperty(data.getValue().getRole() + (data.getValue().estBloque() ? " (bloqué)" : "")));
 
         comboRole.setItems(FXCollections.observableArrayList("Caissier", "Manager"));
         comboRole.getSelectionModel().selectFirst();
@@ -91,6 +94,17 @@ public class GestionnaireFxController implements Initializable {
         } catch (Exception e) {
             afficherMessage("Erreur : " + e.getMessage(), true);
         }
+    }
+
+    @FXML
+    private void handleDebloquer() {
+        Compte selection = tableGestionnaires.getSelectionModel().getSelectedItem();
+        if (selection == null) { afficherMessage("Sélectionnez un compte.",true); return; }
+        try {
+            compteService.debloquer(acteur,selection.getId());
+            chargerGestionnaires();
+            afficherMessage("Compte débloqué.",false);
+        } catch (exception.ValidationException e) { afficherMessage(e.getMessage(),true); }
     }
 
     @FXML

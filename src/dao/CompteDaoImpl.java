@@ -12,61 +12,74 @@ import modele.Compte;
 
 public class CompteDaoImpl implements CompteDaoInterface {
 
-    // connexion d'un utilisateur 
+    private static final int SEUIL_BLOCAGE = 3;
+
     @Override
-    public Compte findByUsernameAndPassword(String usernameOrEmail, String password) {
-        String sql = "SELECT id_user, email, role::text FROM utilisateur "
-                + "WHERE (LOWER(email) = LOWER(?) OR LOWER(split_part(email, '@', 1)) = LOWER(?)) "
-                + "AND mot_de_passe = crypt(?, mot_de_passe) "
-                + "AND is_deleted = FALSE";
-
-        Compte compte = null;
-
-        try {
-            Connection con = DatabaseConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement(sql);
-
-            String login = usernameOrEmail.trim();
-            ps.setString(1, login);
-            ps.setString(2, login);
-            ps.setString(3, password);
-
-            ResultSet rs = ps.executeQuery();
-
-            if (rs.next()) {
-                int id = rs.getInt("id_user");
-                String email = rs.getString("email");
-                String role = rs.getString("role");
-
-                // on transforme le role de la base en role pour l'application
-                String roleFinal;
-                if (role.equalsIgnoreCase("ADMINISTRATEUR")) {
-                    roleFinal = "admin";
-                } else if (role.equalsIgnoreCase("MANAGER")) {
-                    roleFinal = "manager";
-                } else {
-                    roleFinal = "caissier";
+    public Compte findByUsernameAndPassword(String identifiant, String password) throws SQLException {
+        boolean email = identifiant.contains("@");
+        String colonne = email ? "email" : "split_part(email,'@',1)";
+        String sql = "SELECT id_user,email,role::text,bloque,tentatives_echouees,"
+                + " CASE WHEN NOT bloque THEN mot_de_passe = crypt(?,mot_de_passe) ELSE FALSE END AS valide"
+                + " FROM utilisateur WHERE NOT is_deleted AND lower(" + colonne + ")=lower(?)"
+                + " ORDER BY id_user LIMIT 2 FOR UPDATE";
+        try (Connection c=DatabaseConnection.getConnection()) {
+            c.setAutoCommit(false);
+            try (PreparedStatement ps=c.prepareStatement(sql)) {
+                ps.setString(1,password); ps.setString(2,identifiant);
+                int id,tentatives;
+                String nom,role;
+                boolean valide;
+                try (ResultSet r=ps.executeQuery()) {
+                    if (!r.next() || r.getBoolean("bloque")) { c.rollback(); return null; }
+                    id=r.getInt("id_user"); nom=r.getString("email"); role=r.getString("role");
+                    tentatives=r.getInt("tentatives_echouees");
+                    valide=r.getBoolean("valide");
+                    if (r.next()) { c.rollback(); return null; } // e-mail complet en cas d'homonymie
                 }
-
-                compte = new Compte(id, email, "", roleFinal);
+                int nombre=valide ? 0 : tentatives+1;
+                boolean bloque=nombre>=SEUIL_BLOCAGE;
+                try (PreparedStatement maj=c.prepareStatement(
+                        "UPDATE utilisateur SET tentatives_echouees=?,bloque=? WHERE id_user=?")) {
+                    maj.setInt(1,nombre); maj.setBoolean(2,bloque); maj.setInt(3,id); maj.executeUpdate();
+                }
+                LogGestionnaireDaoImpl.ajouter(c,id,valide ? "Connexion réussie"
+                        : bloque ? "Compte bloqué après échecs de connexion" : "Connexion refusée");
+                c.commit();
+                if (!valide) return null;
+                String roleApp=switch(role) {
+                    case "ADMINISTRATEUR" -> "admin";
+                    case "MANAGER" -> "manager";
+                    default -> "caissier";
+                };
+                return new Compte(id,nom,"",roleApp);
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
             }
-
-            rs.close();
-            ps.close();
-            con.close();
-
-        } catch (SQLException e) {
-            System.out.println("Erreur login : " + e.getMessage());
         }
+    }
 
-        return compte;
+    @Override public boolean debloquer(int id,int administrateur) throws SQLException {
+        try (Connection c=DatabaseConnection.getConnection()) {
+            c.setAutoCommit(false);
+            try (PreparedStatement ps=c.prepareStatement("""
+                    UPDATE utilisateur SET bloque=false,tentatives_echouees=0
+                    WHERE id_user=? AND NOT is_deleted AND bloque
+                    """)) {
+                ps.setInt(1,id);
+                boolean modifie=ps.executeUpdate()==1;
+                if (modifie) LogGestionnaireDaoImpl.ajouter(c,administrateur,"Déblocage du compte #" + id);
+                c.commit();
+                return modifie;
+            } catch (SQLException e) { c.rollback(); throw e; }
+        }
     }
 
     // recuperer tous les comptes du personnel (CAISSIER et MANAGER dans la base)
     @Override
     public List<Compte> findAllGestionnaires() {
         List<Compte> liste = new ArrayList<>();
-        String sql = "SELECT id_user, email, role::text FROM utilisateur "
+        String sql = "SELECT id_user, email, role::text, bloque FROM utilisateur "
                 + "WHERE role IN ('CAISSIER', 'MANAGER') AND is_deleted = FALSE ORDER BY id_user";
 
         try {
@@ -80,6 +93,7 @@ public class CompteDaoImpl implements CompteDaoInterface {
                 String role = rs.getString("role");
                 String roleAffiche = "MANAGER".equalsIgnoreCase(role) ? "manager" : "caissier";
                 Compte c = new Compte(id, email, "", roleAffiche);
+                c.setBloque(rs.getBoolean("bloque"));
                 liste.add(c);
             }
 
@@ -141,7 +155,7 @@ public class CompteDaoImpl implements CompteDaoInterface {
             con.close();
 
         } catch (SQLException e) {
-            System.out.println("Erreur insertGestionnaire : " + e.getMessage());
+            System.err.println("Création de compte impossible (SQLSTATE " + e.getSQLState() + ").");
         }
 
         return ok;

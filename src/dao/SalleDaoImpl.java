@@ -17,8 +17,8 @@ public class SalleDaoImpl implements SalleDaoInterface {
         String sql = "SELECT id_salle, nom_salle, capacite_salle FROM salle WHERE is_deleted = FALSE ORDER BY id_salle";
 
         try (Connection con = DatabaseConnection.getConnection();
-             Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery(sql)) {
+             PreparedStatement st = con.prepareStatement(sql);
+             ResultSet rs = st.executeQuery()) {
 
             while (rs.next()) {
                 liste.add(new Salle(
@@ -90,18 +90,19 @@ public class SalleDaoImpl implements SalleDaoInterface {
         }
     }
 
-    @Override
-    public boolean delete(int id) {
-        String sql = "UPDATE salle SET is_deleted = TRUE WHERE id_salle = ?";
-
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-            return ps.executeUpdate() > 0;
+    @Override public boolean delete(int id,int acteur) {
+        String sql="UPDATE salle SET is_deleted=TRUE WHERE id_salle=? AND NOT is_deleted";
+        try (Connection c=DatabaseConnection.getConnection()) {
+            c.setAutoCommit(false);
+            try (PreparedStatement ps=c.prepareStatement(sql)) {
+                ps.setInt(1,id);
+                boolean ok=ps.executeUpdate()==1;
+                if (ok) LogGestionnaireDaoImpl.ajouter(c,acteur,"Suppression Salle #" + id);
+                c.commit();
+                return ok;
+            } catch (SQLException e) { c.rollback(); throw e; }
         } catch (SQLException e) {
-            System.err.println("Erreur delete salle : " + e.getMessage());
-            return false;
+            throw new IllegalStateException("Impossible de supprimer cet élément.",e);
         }
     }
 }

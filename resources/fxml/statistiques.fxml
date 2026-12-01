@@ -5,6 +5,8 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TableColumn?>
@@ -45,6 +47,18 @@
             <VBox spacing="18" style="-fx-background-color: #f8f9fa;">
                 <padding><Insets top="18" right="18" bottom="18" left="18"/></padding>
 
+                <FlowPane hgap="8" vgap="8" alignment="CENTER_LEFT">
+                    <DatePicker fx:id="debut" promptText="Début" editable="false" prefWidth="130"/>
+                    <DatePicker fx:id="fin" promptText="Fin" editable="false" prefWidth="130"/>
+                    <Button text="Appliquer" onAction="#handleRafraichir"/>
+                    <Button text="Jour" onAction="#handleJour"/>
+                    <Button text="Semaine" onAction="#handleSemaine"/>
+                    <Button text="Mois" onAction="#handleMois"/>
+                    <Button text="Tout" onAction="#handleTout"/>
+                    <Button text="Exporter CSV" onAction="#handleExport" styleClass="btn-primary"/>
+                </FlowPane>
+                <Label text="Période basée sur la date de projection." styleClass="label-muted"/>
+
                 <!-- Indicateurs -->
                 <HBox spacing="12">
                     <VBox alignment="CENTER" spacing="6" HBox.hgrow="ALWAYS" maxWidth="Infinity"
@@ -79,10 +93,10 @@
                     </VBox>
                 </HBox>
 
-                <!-- Recettes par film -->
+                <!-- Films les plus réservés -->
                 <HBox alignment="CENTER_LEFT" spacing="8">
                     <Region prefWidth="5" prefHeight="20" minWidth="5" style="-fx-background-color: #dc143c; -fx-background-radius: 3;"/>
-                    <Label text="Recettes par film" styleClass="label-subtitle"/>
+                    <Label text="Films les plus réservés" styleClass="label-subtitle"/>
                 </HBox>
                 <TableView fx:id="tableFilms" styleClass="table-view" prefHeight="220" minHeight="220">
                     <columns>
@@ -96,6 +110,8 @@
                     </placeholder>
                 </TableView>
 
+                <Label text="Occupation par salle" styleClass="label-subtitle"/>
+                <Label fx:id="occupationSalles" wrapText="true"/>
                 <!-- Remplissage des séances -->
                 <HBox alignment="CENTER_LEFT" spacing="8">
                     <Region prefWidth="5" prefHeight="20" minWidth="5" style="-fx-background-color: #4682b4; -fx-background-radius: 3;"/>

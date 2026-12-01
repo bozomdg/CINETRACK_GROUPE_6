@@ -119,7 +119,7 @@ public class SeanceControleur {
      */
     public void annulerReservation(int idReservation) {
         try {
-            seanceService.annulerReservation(idReservation);
+            seanceService.annulerReservation(idReservation, compteConnecte);
             vue.afficherSucces("Réservation annulée.");
             chargerSeances();
         } catch (ValidationException e) {

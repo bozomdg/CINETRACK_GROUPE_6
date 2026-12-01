@@ -97,6 +97,7 @@
                     <VBox.margin><Insets top="6"/></VBox.margin>
                 </Button>
 
+                <Button text="Débloquer le compte" onAction="#handleDebloquer" styleClass="btn-secondary"/>
                 <Button text="  Supprimer sélectionné"
                         styleClass="btn-danger"
                         onAction="#handleSupprimer"

@@ -4,7 +4,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,15 +15,22 @@ import modele.Film;
  * Implémentation JDBC PostgreSQL de FilmDaoInterface.
  */
 public class FilmDaoImpl implements FilmDaoInterface {
+    private static final String COLONNES = """
+            SELECT f.id_film,f.titre,f.genre,f.duree,f.synopsis,
+                   COALESCE((SELECT AVG(a.note) FROM avis_film a JOIN reservation r USING(id_reservation)
+                             JOIN seance s USING(id_seance) WHERE s.id_film=f.id_film
+                             AND r.statut='CONFIRMEE'),0) AS note_moyenne
+            FROM film f
+            """;
 
     @Override
     public List<Film> findAll() {
         List<Film> liste = new ArrayList<>();
-        String sql = "SELECT id_film, titre, genre, duree, synopsis FROM film WHERE is_deleted = FALSE ORDER BY id_film";
+        String sql = COLONNES + " WHERE NOT is_deleted ORDER BY id_film";
 
         try (Connection con = DatabaseConnection.getConnection();
-             Statement  st  = con.createStatement();
-             ResultSet  rs  = st.executeQuery(sql)) {
+             PreparedStatement st=con.prepareStatement(sql);
+             ResultSet  rs  = st.executeQuery()) {
 
             while (rs.next()) {
                 Film f = new Film(
@@ -32,7 +38,7 @@ public class FilmDaoImpl implements FilmDaoInterface {
                     rs.getString("titre"),
                     rs.getString("genre"),
                     rs.getInt("duree"),
-                    0.0,
+                    rs.getDouble("note_moyenne"),
                     rs.getString("synopsis")
                 );
                 liste.add(f);
@@ -47,7 +53,7 @@ public class FilmDaoImpl implements FilmDaoInterface {
 
     @Override
     public Film findById(int id) {
-        String sql = "SELECT id_film, titre, genre, duree, synopsis FROM film WHERE id_film = ? AND is_deleted = FALSE";
+        String sql = COLONNES + " WHERE id_film=? AND NOT is_deleted";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -61,7 +67,7 @@ public class FilmDaoImpl implements FilmDaoInterface {
                     rs.getString("titre"),
                     rs.getString("genre"),
                     rs.getInt("duree"),
-                    0.0,
+                    rs.getDouble("note_moyenne"),
                     rs.getString("synopsis")
                 );
             } else {
@@ -77,8 +83,7 @@ public class FilmDaoImpl implements FilmDaoInterface {
     @Override
     public List<Film> findByGenre(String genre) {
         List<Film> liste = new ArrayList<>();
-        String sql = "SELECT id_film, titre, genre, duree, synopsis FROM film "
-                + "WHERE lower(genre) = lower(?) AND is_deleted = FALSE ORDER BY id_film";
+        String sql = COLONNES + " WHERE lower(genre)=lower(?) AND NOT is_deleted ORDER BY id_film";
 
         try (Connection con = DatabaseConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -92,7 +97,7 @@ public class FilmDaoImpl implements FilmDaoInterface {
                     rs.getString("titre"),
                     rs.getString("genre"),
                     rs.getInt("duree"),
-                    0.0,
+                    rs.getDouble("note_moyenne"),
                     rs.getString("synopsis")
                 ));
             }
@@ -148,19 +153,19 @@ public class FilmDaoImpl implements FilmDaoInterface {
         }
     }
 
-    @Override
-    public boolean delete(int id) {
-        String sql = "UPDATE film SET is_deleted = TRUE WHERE id_film = ?";
-
-        try (Connection con = DatabaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-            return ps.executeUpdate() > 0;
-
+    @Override public boolean delete(int id,int acteur) {
+        String sql="UPDATE film SET is_deleted=TRUE WHERE id_film=? AND NOT is_deleted";
+        try (Connection c=DatabaseConnection.getConnection()) {
+            c.setAutoCommit(false);
+            try (PreparedStatement ps=c.prepareStatement(sql)) {
+                ps.setInt(1,id);
+                boolean ok=ps.executeUpdate()==1;
+                if (ok) LogGestionnaireDaoImpl.ajouter(c,acteur,"Suppression Film #" + id);
+                c.commit();
+                return ok;
+            } catch (SQLException e) { c.rollback(); throw e; }
         } catch (SQLException e) {
-            System.err.println("Erreur delete film : " + e.getMessage());
-            return false;
+            throw new IllegalStateException("Impossible de supprimer cet élément.",e);
         }
     }
 }

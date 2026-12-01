@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="controlleur.fx.ClientFxController"
+            stylesheets="@../css/style.css">
+    <padding><Insets top="20" right="20" bottom="20" left="20"/></padding>
+    <top>
+        <VBox spacing="10">
+            <Label text="Fichier clients" styleClass="label-title"/>
+            <HBox spacing="8">
+                <TextField fx:id="recherche" promptText="Nom, prénom ou e-mail" onAction="#charger"/>
+                <Button text="Rechercher" onAction="#charger" styleClass="btn-secondary"/>
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <ListView fx:id="clients">
+            <BorderPane.margin><Insets top="12" right="20"/></BorderPane.margin>
+        </ListView>
+    </center>
+    <right>
+        <VBox spacing="8" prefWidth="260">
+            <Label fx:id="titre" text="Nouvelle fiche" styleClass="label-subtitle"/>
+            <Label text="Nom *"/><TextField fx:id="nom"/>
+            <Label text="Prénom *"/><TextField fx:id="prenom"/>
+            <Label text="Adresse e-mail"/><TextField fx:id="email"/>
+            <Label text="Téléphone"/><TextField fx:id="telephone"/>
+            <Button text="Enregistrer" onAction="#enregistrer" styleClass="btn-primary"/>
+            <Button text="Nouvelle fiche" onAction="#vider" styleClass="btn-secondary"/>
+            <Button fx:id="supprimer" text="Supprimer la fiche" onAction="#supprimer" styleClass="btn-danger"/>
+            <Label fx:id="message" wrapText="true"/>
+        </VBox>
+    </right>
+</BorderPane>

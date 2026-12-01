@@ -114,12 +114,14 @@ public class FilmService {
 
     // ---------- Suppression ----------
 
-    public boolean supprimerFilm(int id) throws FilmIntrouvable, ValidationException {
+    public boolean supprimerFilm(modele.Compte acteur, int id) throws FilmIntrouvable, ValidationException {
+        if (acteur == null || !acteur.estAdministrateur())
+            throw new ValidationException("Suppression réservée à l’administrateur.");
         if (id <= 0) {
             throw new ValidationException("Identifiant de film invalide.");
         }
 
-        boolean ok = filmDao.delete(id);
+        boolean ok = filmDao.delete(id, acteur.getId());
         if (!ok) {
             throw new ValidationException("Impossible de supprimer le film.");
         }

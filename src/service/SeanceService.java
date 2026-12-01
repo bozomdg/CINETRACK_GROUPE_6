@@ -1,6 +1,9 @@
 package service;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Set;
 
@@ -16,6 +19,7 @@ import modele.Compte;
 import modele.Reservation;
 import modele.Salle;
 import modele.Seance;
+import modele.Tarif;
 
 /**
  * Service pour les séances et les réservations.
@@ -40,10 +44,19 @@ public class SeanceService {
 
     /** Retourne les séances d'une date  */
     public List<Seance> getSeancesParDate(String date) throws ValidationException {
-        if (estVide(date)) {
-            throw new ValidationException("La date de recherche ne peut pas être vide.");
+        if (estVide(date)) throw new ValidationException("La date de recherche ne peut pas être vide.");
+        return rechercherSeances(date, null, null);
+    }
+
+    public List<Seance> rechercherSeances(String date, Integer salle, Integer film) throws ValidationException {
+        String jour = null;
+        if (!estVide(date)) {
+            try { jour = LocalDate.parse(date.trim()).toString(); }
+            catch (DateTimeParseException e) { throw new ValidationException("Date invalide : utilisez AAAA-MM-JJ."); }
         }
-        return seanceDAO.findByDate(date.trim());
+        List<Seance> liste = jour == null ? seanceDAO.findAll() : seanceDAO.findByDate(jour);
+        return liste.stream().filter(s -> salle == null || s.getIdSalle() == salle)
+                .filter(s -> film == null || s.getIdFilm() == film).toList();
     }
 
     /** Ajoute une séance */
@@ -80,9 +93,13 @@ public class SeanceService {
             throw new ValidationException("Identifiant de séance invalide.");
         }
         if (!seanceDAO.delete(idSeance)) {
-            throw new ValidationException("Impossible de supprimer la séance.");
+            throw new ValidationException("Séance introuvable ou réservations encore actives.");
         }
         return true;
+    }
+
+    public List<Tarif> getTarifs() throws SQLException {
+        return reservationDAO.findTarifs();
     }
 
     /** Réserve des places pour un client (tarif par défaut NORMAL) */
@@ -94,17 +111,23 @@ public class SeanceService {
     /** Réserve des places pour un client avec catégorie tarifaire */
     public boolean reserverPlaces(int idSeance, String nom, String prenom, String nbPlacesStr, String categorieTarif, Compte compteConnecte)
             throws ValidationException, SQLException {
+        return reserverPlaces(idSeance, nom, prenom, nbPlacesStr, categorieTarif, null, compteConnecte);
+    }
+
+    public boolean reserverPlaces(int idSeance, String nom, String prenom, String nbPlacesStr,
+                                 String categorieTarif, Integer idClient, Compte compteConnecte)
+            throws ValidationException, SQLException {
 
         if (idSeance <= 0) {
             throw new ValidationException("Séance invalide.");
         }
-        if (estVide(nom) || estVide(prenom)) {
-            throw new ValidationException("Nom et prénom du client obligatoires.");
+        if (estVide(nom) || estVide(prenom) || nom.strip().length() > 80 || prenom.strip().length() > 80) {
+            throw new ValidationException("Nom et prénom du client obligatoires (80 caractères au maximum).");
         }
         if (estVide(nbPlacesStr)) {
             throw new ValidationException("Le nombre de places est obligatoire.");
         }
-        if (compteConnecte == null) {
+        if (compteConnecte == null || (!"admin".equalsIgnoreCase(compteConnecte.getRole()) && !"caissier".equalsIgnoreCase(compteConnecte.getRole()))) {
             throw new ValidationException("Utilisateur non identifié pour cette réservation.");
         }
 
@@ -127,6 +150,7 @@ public class SeanceService {
                 compteConnecte.getId(),
                 compteConnecte.getRole());
         r.setCategorieTarif(normaliserCategorie(categorieTarif));
+        r.setIdClient(idClient);
 
         return reservationDAO.insert(r);
     }
@@ -148,27 +172,30 @@ public class SeanceService {
     /** Réserve des places précises choisies sur le plan de salle */
     public boolean reserverPlacesChoisies(int idSeance, String nom, String prenom,
                                           List<String> places, Compte compteConnecte) throws ValidationException, SQLException {
-        return reserverPlacesChoisies(idSeance, nom, prenom, places, "NORMAL", compteConnecte);
+        return reserverPlacesChoisies(idSeance, nom, prenom, places, "NORMAL", null, compteConnecte);
     }
 
     /** Réserve des places précises choisies sur le plan, avec une catégorie tarifaire */
     public boolean reserverPlacesChoisies(int idSeance, String nom, String prenom,
-                                          List<String> places, String categorieTarif,
+                                          List<String> places, String categorieTarif, Integer idClient,
                                           Compte compteConnecte) throws ValidationException, SQLException {
 
         if (idSeance <= 0) {
             throw new ValidationException("Séance invalide.");
         }
-        if (estVide(nom) || estVide(prenom)) {
-            throw new ValidationException("Nom et prénom du client obligatoires.");
+        if (estVide(nom) || estVide(prenom) || nom.strip().length() > 80 || prenom.strip().length() > 80) {
+            throw new ValidationException("Nom et prénom du client obligatoires (80 caractères au maximum).");
         }
         if (places == null || places.isEmpty()) {
             throw new ValidationException("Choisissez au moins une place sur le plan.");
         }
-        if (compteConnecte == null) {
+        if (compteConnecte == null || (!"admin".equalsIgnoreCase(compteConnecte.getRole()) && !"caissier".equalsIgnoreCase(compteConnecte.getRole()))) {
             throw new ValidationException("Utilisateur non identifié pour cette réservation.");
         }
 
+        List<String> uniques = places.stream().distinct().toList();
+        if (uniques.size() != places.size() || uniques.stream().anyMatch(p -> p == null || !p.matches("[A-Z]{1,7}(10|[1-9])")))
+            throw new ValidationException("Les numéros de places doivent être valides et uniques.");
         Reservation r = new Reservation(
                 idSeance,
                 nom.trim(),
@@ -178,6 +205,7 @@ public class SeanceService {
                 compteConnecte.getRole());
 
         r.setCategorieTarif(normaliserCategorie(categorieTarif));
+        r.setIdClient(idClient);
 
         return reservationDAO.insertAvecPlaces(r, places);
     }
@@ -187,27 +215,28 @@ public class SeanceService {
         return reservationDAO.findBySeance(idSeance);
     }
 
-    /** Annule une réservation */
-    public boolean annulerReservation(int idReservation) throws ValidationException {
-        if (idReservation <= 0) {
-            throw new ValidationException("Identifiant de réservation invalide.");
+    /** Annule une réservation via la procédure PostgreSQL et laisse une trace. */
+    public boolean annulerReservation(int idReservation, Compte acteur) throws ValidationException {
+        if (acteur == null || (!acteur.estAdministrateur() && !"caissier".equalsIgnoreCase(acteur.getRole())))
+            throw new ValidationException("Annulation non autorisée.");
+        if (idReservation <= 0) throw new ValidationException("Identifiant de réservation invalide.");
+        try {
+            if (!reservationDAO.annuler(idReservation, acteur.getId()))
+                throw new ValidationException("Réservation introuvable ou déjà annulée.");
+            return true;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Impossible d'annuler la réservation.",e);
         }
-        if (!reservationDAO.delete(idReservation)) {
-            throw new ValidationException("Erreur lors de l'annulation de la réservation.");
-        }
-        return true;
     }
 
-    /** Accepte uniquement les catégories connues de la base (NORMAL par défaut) */
-    private String normaliserCategorie(String categorie) {
-        if (categorie == null) {
-            return "NORMAL";
-        }
-        String c = categorie.trim().toUpperCase();
-        return switch (c) {
-            case "NORMAL", "ETUDIANT", "ENFANT", "SENIOR" -> c;
-            default -> "NORMAL";
-        };
+    private String normaliserCategorie(String categorie) throws ValidationException {
+        if (estVide(categorie)) throw new ValidationException("Choisissez un tarif.");
+        return categorie.trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    public java.math.BigDecimal calculerTotal(Tarif tarif, int places) throws ValidationException {
+        if (tarif == null || places <= 0) throw new ValidationException("Choisissez un tarif et un nombre de places positif.");
+        return tarif.prix().multiply(java.math.BigDecimal.valueOf(places));
     }
 
     /** Retourne true si le texte est null ou vide */
@@ -236,14 +265,15 @@ public class SeanceService {
             throw new ValidationException("ID Film, ID Salle et Places doivent être des nombres entiers.");
         }
 
-        if (places <= 0) {
-            throw new ValidationException("Le nombre de places doit être supérieur à 0.");
+        if (idFilm <= 0 || idSalle <= 0 || places < 0) {
+            throw new ValidationException("Film et salle valides requis ; le nombre de places ne peut pas être négatif.");
         }
-
-
-        String heureTrim = heure.trim();
-        if (heureTrim.length() == 5) {
-            heureTrim = heureTrim + ":00";
+        String heureTrim;
+        try {
+            date = LocalDate.parse(date.trim()).toString();
+            heureTrim = LocalTime.parse(heure.trim()).toString();
+        } catch (DateTimeParseException e) {
+            throw new ValidationException("Vérifiez la date (AAAA-MM-JJ) et l'heure (HH:MM).");
         }
 
         // idSeance > 0 : modification (la séance a déjà un id), sinon : ajout

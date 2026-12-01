@@ -8,7 +8,7 @@ import modele.Compte;
  */
 public interface CompteDaoInterface {
 
-    Compte findByUsernameAndPassword(String usernameOrEmail, String password);
+    Compte findByUsernameAndPassword(String usernameOrEmail, String password) throws java.sql.SQLException;
 
     List<Compte> findAllGestionnaires();
 
@@ -19,4 +19,5 @@ public interface CompteDaoInterface {
     boolean insertGestionnaire(String usernameOrEmail, String password, String role);
 
     boolean deleteGestionnaire(int id);
+    boolean debloquer(int id, int administrateur) throws java.sql.SQLException;
 }

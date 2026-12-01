@@ -1,16 +1,5 @@
-
-DROP TABLE IF EXISTS log          CASCADE;
-DROP TABLE IF EXISTS reservation  CASCADE;
-DROP TABLE IF EXISTS seance       CASCADE;
-DROP TABLE IF EXISTS tarif        CASCADE;
-DROP TABLE IF EXISTS client       CASCADE;
-DROP TABLE IF EXISTS utilisateur  CASCADE;
-DROP TABLE IF EXISTS salle        CASCADE;
-DROP TABLE IF EXISTS film         CASCADE;
-DROP TABLE IF EXISTS admins       CASCADE;
-DROP TABLE IF EXISTS gestionnaires CASCADE;
-DROP TYPE  IF EXISTS role_user;
-DROP TYPE  IF EXISTS categorie_tarif;
+-- Installation sur une base vide. Puis exécuter les scripts de src/sql/migrations dans l'ordre.
+BEGIN;
 
 -- Pour chiffrer les mots de passe (bcrypt)
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -215,3 +204,5 @@ CREATE TABLE IF NOT EXISTS place_reservee (
 );
 
 CREATE INDEX IF NOT EXISTS idx_place_seance ON place_reservee(id_seance);
+
+COMMIT;

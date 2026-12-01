@@ -82,10 +82,13 @@ public class SalleService {
         return salleDAO.update(s);
     }
 
-    public boolean supprimerSalle(int id) throws ValidationException {
+    public boolean supprimerSalle(modele.Compte acteur, int id) throws ValidationException {
+        if (acteur == null || !acteur.estAdministrateur())
+            throw new ValidationException("Suppression réservée à l’administrateur.");
         if (id <= 0) {
             throw new ValidationException("Identifiant de salle invalide.");
         }
-        return salleDAO.delete(id);
+        if (!salleDAO.delete(id, acteur.getId())) throw new ValidationException("Salle introuvable.");
+        return true;
     }
 }

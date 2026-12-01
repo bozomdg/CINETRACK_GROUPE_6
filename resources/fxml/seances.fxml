@@ -33,7 +33,12 @@
                 <Label text="  Gestion des Séances" styleClass="label-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
 
-                <!-- Filtre par date -->
+            </HBox>
+            <FlowPane hgap="10" vgap="8">
+                <padding><Insets right="20" bottom="12" left="20"/></padding>
+                <ComboBox fx:id="filtreSalle" prefWidth="135"/>
+                <ComboBox fx:id="filtreFilm" prefWidth="175"/>
+                <!-- Date, salle et film peuvent être combinés -->
                 <Label text="Date :" styleClass="label-muted"/>
                 <TextField fx:id="champFiltreDate"
                            promptText="AAAA-MM-JJ"
@@ -49,7 +54,7 @@
                         styleClass="btn-secondary"
                         onAction="#handleRafraichir"
                         style="-fx-padding: 7 14 7 14;"/>
-            </HBox>
+            </FlowPane>
         </VBox>
     </top>
 
@@ -60,12 +65,11 @@
 
             <TableView fx:id="tableSeances"
                        styleClass="table-view"
-                       VBox.vgrow="ALWAYS"
-                       onMouseClicked="#handleSelectionSeance">
+                       VBox.vgrow="ALWAYS">
                 <columns>
                     <TableColumn fx:id="colIdSeance"    text="ID"       prefWidth="50"/>
                     <TableColumn fx:id="colIdFilm"      text="Film"     prefWidth="200"/>
-                    <TableColumn fx:id="colIdSalle"     text="Salle ID" prefWidth="80"/>
+                    <TableColumn fx:id="colIdSalle"     text="Salle" prefWidth="105"/>
                     <TableColumn fx:id="colDate"        text="Date"     prefWidth="120"/>
                     <TableColumn fx:id="colHeure"       text="Heure"    prefWidth="90"/>
                     <TableColumn fx:id="colPlaces"      text="Places"   prefWidth="80"/>
@@ -160,6 +164,8 @@
                 <Label text="  Réservation de places" styleClass="label-subtitle"/>
                 <Label text="(Sélectionnez d'abord une séance)" styleClass="label-muted"/>
 
+                <ComboBox fx:id="clientExistant" promptText="Choisir une fiche client" prefWidth="Infinity"/>
+                <Button text="Saisir un autre client" styleClass="btn-secondary" onAction="#saisirAutreClient"/>
                 <Label text="Nom client *" styleClass="label-champ"/>
                 <TextField fx:id="champNomClient"
                            promptText="Ex: Dupont"
@@ -180,6 +186,8 @@
                           prefWidth="Infinity"
                           styleClass="combo-box"/>
 
+                <Label fx:id="totalReservation" text="Total : —" styleClass="label-subtitle"/>
+                <Label fx:id="messageReservation" wrapText="true"/>
                 <Button text="  Confirmer la réservation"
                         styleClass="btn-primary"
                         onAction="#handleReserver"

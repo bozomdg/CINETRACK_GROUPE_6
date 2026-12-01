@@ -29,6 +29,9 @@
                 <Label text="  Gestion des Salles" styleClass="label-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
 
+                <TextField fx:id="filtreNom" promptText="Nom de salle" prefWidth="135"/>
+                <TextField fx:id="filtreCapacite" promptText="Capacité min." prefWidth="100"/>
+                <Button text="Filtrer" onAction="#actionRafraichir" styleClass="btn-secondary"/>
                 <Button text="  Rafraîchir"
                         styleClass="btn-secondary"
                         onAction="#actionRafraichir"

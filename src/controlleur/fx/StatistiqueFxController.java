@@ -9,6 +9,9 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.Label;
+import javafx.scene.control.DatePicker;
+import javafx.stage.FileChooser;
+import java.time.LocalDate;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 
@@ -30,7 +33,8 @@ public class StatistiqueFxController implements Initializable {
     @FXML private Label valReservations;
     @FXML private Label valBillets;
     @FXML private Label valRecette;
-    @FXML private Label labelMessage;
+    @FXML private Label labelMessage, occupationSalles;
+    @FXML private DatePicker debut, fin;
 
     @FXML private TableView<LigneFilm> tableFilms;
     @FXML private TableColumn<LigneFilm, String>  colFilmTitre;
@@ -48,6 +52,8 @@ public class StatistiqueFxController implements Initializable {
 
     private final StatistiqueService service = new StatistiqueService();
     private Compte compteConnecte;
+    private Statistiques dernier;
+    private LocalDate dernierDebut, derniereFin;
 
     /** Appelé par MainFxController juste après le chargement du FXML. */
     public void setCompteConnecte(Compte compte) {
@@ -76,9 +82,45 @@ public class StatistiqueFxController implements Initializable {
         charger();
     }
 
+    private LocalDate reference() {
+        return debut.getValue() == null ? LocalDate.now(java.time.ZoneId.of("Indian/Mauritius")) : debut.getValue();
+    }
+
+    private void periode(LocalDate d, LocalDate f) { debut.setValue(d); fin.setValue(f); charger(); }
+    @FXML private void handleJour() { LocalDate d=reference(); periode(d,d); }
+    @FXML private void handleSemaine() {
+        LocalDate d=reference().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        periode(d,d.plusDays(6));
+    }
+    @FXML private void handleMois() {
+        LocalDate d=reference().withDayOfMonth(1);
+        periode(d,d.withDayOfMonth(d.lengthOfMonth()));
+    }
+    @FXML private void handleTout() { periode(null,null); }
+
+    @FXML private void handleExport() {
+        if (dernier == null) { afficherMessage("Aucune statistique à exporter.",true); return; }
+        FileChooser choix = new FileChooser();
+        choix.setTitle("Exporter les statistiques affichées");
+        choix.setInitialFileName("CineTrack-statistiques.csv");
+        choix.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV","*.csv"));
+        var fichier=choix.showSaveDialog(tableFilms.getScene().getWindow());
+        if (fichier == null) return;
+        try {
+            service.exporterCsv(compteConnecte,fichier.toPath(),dernier,dernierDebut,derniereFin);
+            afficherMessage("CSV enregistré.",false);
+        } catch (Exception e) { afficherMessage("Impossible d'écrire le fichier CSV.",true); }
+    }
+
     private void charger() {
         try {
-            Statistiques s = service.chargerStatistiques(compteConnecte);
+            Statistiques s = service.chargerStatistiques(compteConnecte,debut.getValue(),fin.getValue());
+            dernier = s;
+            dernierDebut = debut.getValue();
+            derniereFin = fin.getValue();
+            occupationSalles.setText(s.parSalle().stream()
+                    .map(a -> String.format("%s : %.1f %% (%d/%d)",a.salle(),a.taux(),a.vendues(),a.capacite()))
+                    .collect(java.util.stream.Collectors.joining("  ·  ")));
 
             valFilms.setText(String.valueOf(s.nbFilms()));
             valSalles.setText(String.valueOf(s.nbSalles()));
@@ -96,7 +138,7 @@ public class StatistiqueFxController implements Initializable {
     }
 
     private String formaterMontant(double montant) {
-        return String.format("%,.0f", montant);
+        return String.format("%,.2f", montant);
     }
 
     private void afficherMessage(String message, boolean estErreur) {

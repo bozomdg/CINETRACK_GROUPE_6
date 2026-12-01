@@ -27,6 +27,7 @@ public class MainFxController implements Initializable {
     @FXML private Button     btnFilms;
     @FXML private Button     btnSeances;
     @FXML private Button     btnSalles;
+    @FXML private Button     btnClients;
     @FXML private Button     btnGestionnaires;
     @FXML private Button     btnStatistiques;
     @FXML private Label      labelNavigation;
@@ -66,13 +67,14 @@ public class MainFxController implements Initializable {
         afficher(labelAdministration, estAdmin);
 
         // Statistiques : manager uniquement
-        afficher(btnStatistiques, estManager);
-        afficher(labelAnalyse, estManager);
+        afficher(btnStatistiques, estManager || estAdmin);
+        afficher(labelAnalyse, estManager || estAdmin);
 
         // Films / Séances / Salles : tout le monde SAUF le manager
         afficher(btnFilms, !estManager);
         afficher(btnSeances, !estManager);
         afficher(btnSalles, !estManager);
+        afficher(btnClients, !estManager);
         afficher(labelNavigation, !estManager);
 
         // Vue par défaut
@@ -121,6 +123,12 @@ public class MainFxController implements Initializable {
         chargerVue("/fxml/salles.fxml");
     }
 
+    @FXML private void handleClients() {
+        if (compteConnecte == null || estManager()) return;
+        activerBouton(btnClients);
+        chargerVue("/fxml/clients.fxml");
+    }
+
     /** Navigation vers la gestion des gestionnaires (admin seulement) */
     @FXML
     private void handleGestionnaires() {
@@ -133,7 +141,7 @@ public class MainFxController implements Initializable {
     /** Navigation vers les statistiques (manager seulement, lecture seule) */
     @FXML
     private void handleStatistiques() {
-        if (estManager()) {
+        if (compteConnecte != null && (estManager() || compteConnecte.estAdministrateur())) {
             activerBouton(btnStatistiques);
             chargerVue("/fxml/statistiques.fxml");
         }
@@ -142,6 +150,7 @@ public class MainFxController implements Initializable {
     /** Déconnexion : ferme la fenêtre principale, ouvre la connexion */
     @FXML
     private void handleDeconnexion() {
+        new service.CompteService().fermerSession(compteConnecte);
         try {
             FXMLLoader loader = new FXMLLoader(
                     getClass().getResource("/fxml/connexion.fxml")
@@ -171,6 +180,7 @@ public class MainFxController implements Initializable {
     /** Quitte l'application */
     @FXML
     private void handleQuitter() {
+        new service.CompteService().fermerSession(compteConnecte);
         Stage stage = (Stage) contentArea.getScene().getWindow();
         stage.close();
         System.exit(0);
@@ -197,6 +207,10 @@ public class MainFxController implements Initializable {
                 filmCtrl.setCompteConnecte(compteConnecte);
             } else if (controller instanceof SalleFxController salleCtrl) {
                 salleCtrl.setCompteConnecte(compteConnecte);
+            } else if (controller instanceof GestionnaireFxController gestCtrl) {
+                gestCtrl.setCompteConnecte(compteConnecte);
+            } else if (controller instanceof ClientFxController clientCtrl) {
+                clientCtrl.setCompteConnecte(compteConnecte);
             } else if (controller instanceof StatistiqueFxController statCtrl) {
                 statCtrl.setCompteConnecte(compteConnecte);
             }

@@ -19,5 +19,5 @@ public interface FilmDaoInterface {
 
     boolean update(Film f);
 
-    boolean delete(int id);
+    boolean delete(int id, int acteur);
 }

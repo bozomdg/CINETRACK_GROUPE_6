@@ -69,7 +69,7 @@ public class FilmControleur {
      */
     public void supprimerFilm(int id, String titre) {
         try {
-            filmService.supprimerFilm(id);
+            filmService.supprimerFilm(null, id);
             vue.afficherSucces("Film \"" + titre + "\" supprimé.");
             chargerFilms();
         } catch (ValidationException | FilmIntrouvable e) {

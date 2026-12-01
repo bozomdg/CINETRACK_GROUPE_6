@@ -16,5 +16,5 @@ public interface SalleDaoInterface {
 
     boolean update(Salle s);
 
-    boolean delete(int id);
+    boolean delete(int id, int acteur);
 }
