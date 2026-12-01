@@ -91,8 +91,8 @@
          PANNEAU DROIT : Formulaire Ajout/Modification
          ═══════════════════════════════════════════════ -->
     <right>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER"
-                    style="-fx-background-color: white; -fx-border-color: #dee2e6; -fx-border-width: 0 0 0 1;">
+    <ScrollPane fx:id="panneauFormulaire" fitToWidth="true" hbarPolicy="NEVER"
+                style="-fx-background-color: white; -fx-border-color: #dee2e6; -fx-border-width: 0 0 0 1;">
 
             <VBox spacing="12" prefWidth="280"
                   style="-fx-background-color: white; -fx-padding: 20;">

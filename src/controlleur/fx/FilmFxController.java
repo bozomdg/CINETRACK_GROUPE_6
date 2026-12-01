@@ -14,15 +14,15 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.scene.input.MouseEvent;
-
+import javafx.scene.layout.VBox;
+import modele.Compte;
 import modele.Film;
 import service.FilmService;
-
 public class FilmFxController implements Initializable {
 
     // elements du fichier FXML
@@ -42,6 +42,7 @@ public class FilmFxController implements Initializable {
 
     @FXML private Label labelTitreFormulaire;
     @FXML private Label labelMessage;
+    @FXML private VBox panneauFormulaire;   // le panneau de droite (formulaire)
 
     private FilmService serviceFilm = new FilmService();
 
