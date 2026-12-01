@@ -1,14 +1,10 @@
 package controlleur.fx;
 
 import java.net.URL;
-<<<<<<< HEAD
-import java.util.List;
-=======
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
 import java.util.ResourceBundle;
 import java.util.Set;
 
@@ -27,10 +23,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
-<<<<<<< HEAD
-=======
 import javafx.scene.layout.VBox;
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
 import modele.Seance;
 import service.CompteService;
 import service.FilmService;
@@ -59,12 +52,6 @@ public class SeanceFxController implements Initializable {
     @FXML private TextField   champHeure;
 
     // Champs de réservation
-<<<<<<< HEAD
-    @FXML private TextField        champNomClient;
-    @FXML private TextField        champPrenomClient;
-    @FXML private TextField        champNbPlaces;
-    @FXML private ComboBox<String> comboTarif;
-=======
     @FXML private TextField   champNomClient;
     @FXML private TextField   champPrenomClient;
     @FXML private TextField   champNbPlaces;
@@ -74,7 +61,6 @@ public class SeanceFxController implements Initializable {
     // Zones de gestion des séances (masquées pour le caissier)
     @FXML private VBox        boxFormSeance;
     @FXML private VBox        boxBoutonsSeance;
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
 
     @FXML private Label       labelTitreFormulaire;
     @FXML private Label       labelMessage;
@@ -106,7 +92,7 @@ public class SeanceFxController implements Initializable {
     // ───── Initialisation ─────────────────────────────────────────────────
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        // Configurer les colonnes avec PropertyValueFactory-style via lambda
+        // Configurer les colonnes avec des lambdas
         // (Seance n'a pas de SimpleProperty donc on utilise des lambdas)
         colIdSeance.setCellValueFactory(data ->
                 new SimpleIntegerProperty(data.getValue().getIdSeance()).asObject());
@@ -144,27 +130,15 @@ public class SeanceFxController implements Initializable {
             }
         });
 
-<<<<<<< HEAD
-        // Remplir le ComboBox des tarifs depuis le service métier
-        if (comboTarif != null) {
-            comboTarif.setItems(FXCollections.observableArrayList(
-                    seanceService.getTarifsAffichage()
-            ));
-            comboTarif.getSelectionModel().selectFirst();
-        }
-=======
         // Liste des tarifs / statuts client chargée depuis le service métier
         comboTarif.setItems(FXCollections.observableArrayList(
                 seanceService.getTarifsAffichage()));
         comboTarif.getSelectionModel().selectFirst();
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
 
         chargerSeances();
     }
 
     // ───── Chargement ─────────────────────────────────────────────────────
-<<<<<<< HEAD
-=======
 
     /** Recharge la correspondance id film -> titre. */
     private void chargerTitresFilms() {
@@ -178,7 +152,6 @@ public class SeanceFxController implements Initializable {
         }
     }
 
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
     private void chargerSeances() {
         chargerTitresFilms();
         try {
@@ -232,18 +205,10 @@ public class SeanceFxController implements Initializable {
         }
         idSeanceSelectionne = s.getIdSeance();
         placesDispoSelectionnee = s.getPlacesDispo();
-<<<<<<< HEAD
-
-=======
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         champIdFilm.setText(String.valueOf(s.getIdFilm()));
         champIdSalle.setText(String.valueOf(s.getIdSalle()));
         champDate.setText(s.getDateSeance());
         champHeure.setText(s.getHeure());
-<<<<<<< HEAD
-
-=======
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         labelTitreFormulaire.setText("Modifier la séance");
         afficherMessage("Séance #" + s.getIdSeance() + " sélectionnée.", false);
     }
@@ -251,10 +216,7 @@ public class SeanceFxController implements Initializable {
     @FXML
     private void handleAjouter() {
         try {
-<<<<<<< HEAD
-=======
             compteService.verifierDroitGestion(compteConnecte);
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
             // Les places sont calculées automatiquement selon la capacité de la salle
             seanceService.ajouterSeance(
                     champIdFilm.getText().trim(),
@@ -277,10 +239,7 @@ public class SeanceFxController implements Initializable {
             return;
         }
         try {
-<<<<<<< HEAD
-=======
             compteService.verifierDroitGestion(compteConnecte);
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
             seanceService.modifierSeance(
                     idSeanceSelectionne,
                     champIdFilm.getText().trim(),
@@ -337,35 +296,13 @@ public class SeanceFxController implements Initializable {
         String nom = champNomClient.getText().trim();
         String prenom = champPrenomClient.getText().trim();
         String nbPlaces = champNbPlaces.getText().trim();
-<<<<<<< HEAD
-        String choixTarif = (comboTarif != null) ? comboTarif.getValue() : null;
-=======
         String tarif = comboTarif.getValue() != null ? comboTarif.getValue() : "NORMAL";
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
 
         if (compteConnecte == null) {
             compteConnecte = new modele.Compte(1, "gestionnaire", "", "gestionnaire");
         }
 
         try {
-<<<<<<< HEAD
-            boolean succes = seanceService.reserverPlaces(
-                    idSeanceSelectionne, nom, prenom, nbPlaces, choixTarif, compteConnecte
-            );
-
-            if (succes) {
-                String categorie = seanceService.extraireCategorieTarif(choixTarif);
-                double total = seanceService.calculerMontant(categorie, Integer.parseInt(nbPlaces));
-                afficherMessage("✔ Réservation effectuée pour " + prenom + " " + nom
-                        + " (" + categorie + " - Total : " + (int) total + " Rs) !", false);
-                champNomClient.clear();
-                champPrenomClient.clear();
-                champNbPlaces.clear();
-                if (comboTarif != null) {
-                    comboTarif.getSelectionModel().selectFirst();
-                }
-                chargerSeances();
-=======
             boolean succes;
             if (!placesChoisies.isEmpty()) {
                 // Places choisies sur le plan : on les réserve maintenant, au clic sur Confirmer
@@ -389,7 +326,6 @@ public class SeanceFxController implements Initializable {
                 viderPlacesChoisies();
                 comboTarif.getSelectionModel().selectFirst();
                 chargerSeances(); // Met à jour le nombre de places restantes
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
             } else {
                 afficherMessage("Échec de la réservation.", true);
             }
@@ -410,17 +346,10 @@ public class SeanceFxController implements Initializable {
             afficherMessage("Sélectionnez d'abord une séance dans le tableau.", true);
             return;
         }
-<<<<<<< HEAD
+
         String nom = champNomClient.getText().trim();
         String prenom = champPrenomClient.getText().trim();
-        String choixTarif = (comboTarif != null) ? comboTarif.getValue() : null;
 
-        if (compteConnecte == null) {
-            compteConnecte = new modele.Compte(1, "gestionnaire", "", "gestionnaire");
-        }
-=======
-
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         try {
             // Validation métier du client avant d'ouvrir le plan
             seanceService.validerClient(nom, prenom);
@@ -433,26 +362,6 @@ public class SeanceFxController implements Initializable {
             if (choix.isEmpty()) {
                 return; // annulé : on garde l'éventuel choix précédent
             }
-<<<<<<< HEAD
-            boolean succes = seanceService.reserverPlacesChoisies(
-                    s.getIdSeance(), nom, prenom, choix, choixTarif, compteConnecte);
-            if (succes) {
-                String categorie = seanceService.extraireCategorieTarif(choixTarif);
-                double total = seanceService.calculerMontant(categorie, choix.size());
-                afficherMessage("✔ Places " + String.join(", ", choix)
-                        + " réservées pour " + prenom + " " + nom
-                        + " (" + categorie + " - Total : " + (int) total + " Rs) !", false);
-                champNomClient.clear();
-                champPrenomClient.clear();
-                champNbPlaces.clear();
-                if (comboTarif != null) {
-                    comboTarif.getSelectionModel().selectFirst();
-                }
-                chargerSeances();
-            } else {
-                afficherMessage("Échec de la réservation.", true);
-            }
-=======
 
             placesChoisies.clear();
             placesChoisies.addAll(choix);
@@ -464,7 +373,6 @@ public class SeanceFxController implements Initializable {
             labelPlacesChoisies.setText("Places choisies : " + String.join(", ", choix)
                     + "\n(cliquez sur « Confirmer la réservation » pour valider)");
             afficherMessage("Places sélectionnées, pas encore réservées.", false);
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         } catch (Exception e) {
             afficherMessage("Erreur : " + e.getMessage(), true);
         }
@@ -493,14 +401,6 @@ public class SeanceFxController implements Initializable {
                 info.showAndWait();
                 return;
             }
-<<<<<<< HEAD
-            StringBuilder sb = new StringBuilder();
-            sb.append(String.format("%-6s | %-20s | %-6s | %-10s | %-10s\n",
-                    "ID Res", "Client", "Places", "Tarif", "Montant"));
-            sb.append("----------------------------------------------------------------\n");
-            for (modele.Reservation r : reservations) {
-                sb.append(String.format("#%-5d | %-20s | %-6d | %-10s | %.0f Rs\n",
-=======
 
             int totalPlaces = 0;
             StringBuilder sb = new StringBuilder();
@@ -511,15 +411,10 @@ public class SeanceFxController implements Initializable {
                 String numeros = (r.getNumerosPlaces() == null || r.getNumerosPlaces().isEmpty())
                         ? "(non attribuées)" : r.getNumerosPlaces();
                 sb.append(String.format("#%-5d | %-18s | %-6d | %-9s | %-6.0f Rs | %s\n",
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
                         r.getIdReservation(),
                         r.getPrenomClient() + " " + r.getNomClient(),
                         r.getNbPlaces(),
                         r.getCategorieTarif(),
-<<<<<<< HEAD
-                        r.getMontantTotal()));
-            }
-=======
                         r.getMontantTotal(),
                         numeros));
                 totalPlaces += r.getNbPlaces();
@@ -527,7 +422,6 @@ public class SeanceFxController implements Initializable {
             sb.append("-".repeat(78)).append("\n");
             sb.append("Total : ").append(totalPlaces).append(" place(s) réservée(s)\n");
 
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
             alert.setTitle("Réservations - Séance #" + idSeanceSelectionne);
             alert.setHeaderText("Liste des réservations (" + reservations.size() + ") :");

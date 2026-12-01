@@ -154,34 +154,6 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
         return tarifs;
     }
 
-<<<<<<< HEAD
-    /** Recherche l'id du tarif correspondant à une catégorie */
-    private int chercherIdTarif(Connection con, String categorieTarif) throws SQLException {
-        String cat = (categorieTarif != null && !categorieTarif.isBlank())
-                ? categorieTarif.trim().toUpperCase()
-                : "NORMAL";
-
-        String sql = "SELECT id_tarif FROM tarif WHERE categorie = ?::categorie_tarif";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, cat);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                return rs.getInt("id_tarif");
-            }
-        }
-
-        // Si introuvable, on prend le premier tarif disponible
-        try (PreparedStatement psFallback = con.prepareStatement("SELECT id_tarif FROM tarif ORDER BY id_tarif LIMIT 1");
-             ResultSet rsFallback = psFallback.executeQuery()) {
-            if (rsFallback.next()) {
-                return rsFallback.getInt("id_tarif");
-            }
-        }
-        return 1;
-    }
-
-=======
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
     /** Ajoute une réservation */
     @Override
     public boolean insert(Reservation r) throws SQLException {
@@ -229,12 +201,6 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
                 ps3.close();
             }
 
-<<<<<<< HEAD
-            // 4. Chercher le tarif correspondant à la catégorie choisie
-            int idTarif = chercherIdTarif(con, r.getCategorieTarif());
-
-=======
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
             // 5. Enregistrer la réservation
             String sqlReservation = "INSERT INTO reservation (nb_place, statut, id_client, id_seance, id_tarif) "
                     + "VALUES (?, 'CONFIRMEE', ?, ?, ?)";
@@ -329,13 +295,8 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
                     ps3.close();
                 }
 
-<<<<<<< HEAD
-                // 3. Chercher le tarif correspondant à la catégorie choisie
-                int idTarif = chercherIdTarif(con, r.getCategorieTarif());
-=======
                 // 3. Tarif choisi (NORMAL, ETUDIANT, ENFANT, SENIOR)
                 int idTarif = trouverIdTarif(con, r.getCategorieTarif());
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
 
                 // 4. Enregistrer la réservation et récupérer son id
                 int idReservation = -1;

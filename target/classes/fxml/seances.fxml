@@ -1,21 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.VBox?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.TextField?>
-<?import javafx.scene.control.TableView?>
-<?import javafx.scene.control.TableColumn?>
-<?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.Separator?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
-<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.layout.*?>
-<?import javafx.geometry.Insets?>
 
 <!-- Vue gestion des séances — CinéTrack -->
 <!-- Contrôleur : controlleur.fx.SeanceFxController -->
@@ -39,7 +26,6 @@
                            promptText="AAAA-MM-JJ"
                            styleClass="text-field-modern"
                            prefWidth="130"/>
-
                 <Button text="Filtrer"
                         styleClass="btn-secondary"
                         onAction="#handleFiltrerDate"
@@ -64,19 +50,11 @@
                        onMouseClicked="#handleSelectionSeance">
                 <columns>
                     <TableColumn fx:id="colIdSeance"    text="ID"       prefWidth="50"/>
-<<<<<<< HEAD
-                    <TableColumn fx:id="colIdFilm"      text="Film ID"  prefWidth="75"/>
-                    <TableColumn fx:id="colIdSalle"     text="Salle ID" prefWidth="75"/>
-                    <TableColumn fx:id="colDate"        text="Date"     prefWidth="110"/>
-                    <TableColumn fx:id="colHeure"       text="Heure"    prefWidth="85"/>
-                    <TableColumn fx:id="colPlaces"      text="Places"   prefWidth="75"/>
-=======
                     <TableColumn fx:id="colIdFilm"      text="Film"     prefWidth="200"/>
                     <TableColumn fx:id="colIdSalle"     text="Salle ID" prefWidth="80"/>
                     <TableColumn fx:id="colDate"        text="Date"     prefWidth="120"/>
                     <TableColumn fx:id="colHeure"       text="Heure"    prefWidth="90"/>
                     <TableColumn fx:id="colPlaces"      text="Places"   prefWidth="80"/>
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
                     <TableColumn fx:id="colStatut"      text="Statut des places" prefWidth="140"/>
                 </columns>
                 <placeholder>
@@ -95,36 +73,32 @@
 
                 <!-- Zone de gestion des séances (masquée pour le caissier) -->
                 <VBox fx:id="boxFormSeance" spacing="12">
-                <Label fx:id="labelTitreFormulaire"
-                       text="Ajouter une séance"
-                       styleClass="label-subtitle"/>
-                <Separator/>
+                    <Label fx:id="labelTitreFormulaire"
+                           text="Ajouter une séance"
+                           styleClass="label-subtitle"/>
+                    <Separator/>
 
-                <Label text="ID Film *" styleClass="label-champ"/>
-                <TextField fx:id="champIdFilm"
-                           promptText="ID du film"
-                           styleClass="text-field-modern"/>
+                    <Label text="ID Film *" styleClass="label-champ"/>
+                    <TextField fx:id="champIdFilm"
+                               promptText="ID du film"
+                               styleClass="text-field-modern"/>
 
-                <Label text="ID Salle *" styleClass="label-champ"/>
-                <TextField fx:id="champIdSalle"
-                           promptText="ID de la salle"
-                           styleClass="text-field-modern"/>
+                    <Label text="ID Salle *" styleClass="label-champ"/>
+                    <TextField fx:id="champIdSalle"
+                               promptText="ID de la salle"
+                               styleClass="text-field-modern"/>
 
-                <Label text="Date (AAAA-MM-JJ) *" styleClass="label-champ"/>
-                <TextField fx:id="champDate"
-                           promptText="2026-11-20"
-                           styleClass="text-field-modern"/>
+                    <Label text="Date (AAAA-MM-JJ) *" styleClass="label-champ"/>
+                    <TextField fx:id="champDate"
+                               promptText="2026-11-20"
+                               styleClass="text-field-modern"/>
 
-                <Label text="Heure (HH:MM) *" styleClass="label-champ"/>
-                <TextField fx:id="champHeure"
-                           promptText="14:30"
-                           styleClass="text-field-modern"/>
-
-<<<<<<< HEAD
-=======
+                    <Label text="Heure (HH:MM) *" styleClass="label-champ"/>
+                    <TextField fx:id="champHeure"
+                               promptText="14:30"
+                               styleClass="text-field-modern"/>
                 </VBox>
 
->>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
                 <Label fx:id="labelMessage"
                        text=""
                        wrapText="true"
@@ -132,34 +106,34 @@
 
                 <!-- Boutons de gestion (masqués pour le caissier) -->
                 <VBox fx:id="boxBoutonsSeance" spacing="12">
-                <Button text="  Ajouter"
-                        styleClass="btn-success"
-                        onAction="#handleAjouter"
-                        prefWidth="Infinity"
-                        style="-fx-padding: 9 0 9 0;">
-                    <VBox.margin><Insets top="6"/></VBox.margin>
-                </Button>
+                    <Button text="  Ajouter"
+                            styleClass="btn-success"
+                            onAction="#handleAjouter"
+                            prefWidth="Infinity"
+                            style="-fx-padding: 9 0 9 0;">
+                        <VBox.margin><Insets top="6"/></VBox.margin>
+                    </Button>
 
-                <Button text="  Modifier"
-                        styleClass="btn-warning"
-                        onAction="#handleModifier"
-                        prefWidth="Infinity"
-                        style="-fx-padding: 9 0 9 0;"/>
+                    <Button text="  Modifier"
+                            styleClass="btn-warning"
+                            onAction="#handleModifier"
+                            prefWidth="Infinity"
+                            style="-fx-padding: 9 0 9 0;"/>
 
-                <Button text="  Supprimer"
-                        styleClass="btn-danger"
-                        onAction="#handleSupprimer"
-                        prefWidth="Infinity"
-                        style="-fx-padding: 9 0 9 0;"/>
+                    <Button text="  Supprimer"
+                            styleClass="btn-danger"
+                            onAction="#handleSupprimer"
+                            prefWidth="Infinity"
+                            style="-fx-padding: 9 0 9 0;"/>
 
-                <Button text="Vider"
-                        styleClass="btn-secondary"
-                        onAction="#handleVider"
-                        prefWidth="Infinity"
-                        style="-fx-padding: 7 0 7 0;">
-                    <VBox.margin><Insets top="4" bottom="10"/></VBox.margin>
-                </Button>
-                <Separator/>
+                    <Button text="Vider"
+                            styleClass="btn-secondary"
+                            onAction="#handleVider"
+                            prefWidth="Infinity"
+                            style="-fx-padding: 7 0 7 0;">
+                        <VBox.margin><Insets top="4" bottom="10"/></VBox.margin>
+                    </Button>
+                    <Separator/>
                 </VBox>
 
                 <!-- SECTION RÉSERVATION -->
@@ -209,9 +183,7 @@
                         onAction="#handleVoirReservations"
                         prefWidth="Infinity"
                         style="-fx-padding: 7 0 7 0;"/>
-
             </VBox>
         </ScrollPane>
     </right>
-
 </BorderPane>
