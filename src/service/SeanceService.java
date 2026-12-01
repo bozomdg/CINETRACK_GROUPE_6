@@ -1,4 +1,3 @@
-
 package service;
 
 import java.sql.SQLException;
@@ -53,7 +52,7 @@ public class SeanceService {
         return seanceDAO.findAll();
     }
 
-    /** Retourne les séances d'une date  */
+    /** Retourne les séances d'une date */
     public List<Seance> getSeancesParDate(String date) throws ValidationException {
         if (estVide(date)) {
             throw new ValidationException("La date de recherche ne peut pas être vide.");
@@ -61,7 +60,11 @@ public class SeanceService {
         return seanceDAO.findByDate(date.trim());
     }
 
+<<<<<<< HEAD
     /** Ajoute une séance (les places sont calculées automatiquement selon la capacité de la salle) */
+=======
+    /** Ajoute une séance (places calculées automatiquement selon la capacité de la salle) */
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
     public boolean ajouterSeance(String idFilmStr, String idSalleStr, String date, String heure)
             throws ValidationException, SalleErreur {
 
@@ -169,6 +172,7 @@ public class SeanceService {
     }
 
     /** Extrait le nom de la catégorie ("ETUDIANT") depuis "ETUDIANT - 250 Rs" */
+<<<<<<< HEAD
     public String extraireCategorieTarif(String texteChoisi) {
         if (estVide(texteChoisi)) {
             return "NORMAL";
@@ -179,13 +183,29 @@ public class SeanceService {
         }
         if (getTarifsMap().containsKey(propre)) {
             return propre;
+=======
+    public String normaliserCategorie(String categorie) {
+        if (estVide(categorie)) {
+            return "NORMAL";
+        }
+        String c = categorie.trim().toUpperCase();
+        if (c.contains(" - ")) {
+            c = c.split(" - ")[0].trim();
+        }
+        if (getTarifsMap().containsKey(c)) {
+            return c;
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         }
         return "NORMAL";
     }
 
     /** Calcule le montant total selon le tarif et le nombre de places */
     public double calculerMontant(String categorieTarif, int nbPlaces) {
+<<<<<<< HEAD
         String cat = extraireCategorieTarif(categorieTarif);
+=======
+        String cat = normaliserCategorie(categorieTarif);
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         double prix = getTarifsMap().getOrDefault(cat, 350.0);
         return prix * nbPlaces;
     }
@@ -232,7 +252,11 @@ public class SeanceService {
             throw new ValidationException("Le nombre de places doit être supérieur à 0.");
         }
 
+<<<<<<< HEAD
         String categorie = extraireCategorieTarif(categorieTarif);
+=======
+        String categorie = normaliserCategorie(categorieTarif);
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         double montant = calculerMontant(categorie, nbPlaces);
 
         Reservation r = new Reservation(
@@ -268,9 +292,16 @@ public class SeanceService {
         return reserverPlacesChoisies(idSeance, nom, prenom, places, "NORMAL", compteConnecte);
     }
 
+<<<<<<< HEAD
     /** Réserve des places précises choisies sur le plan de salle avec tarif */
     public boolean reserverPlacesChoisies(int idSeance, String nom, String prenom,
                                           List<String> places, String categorieTarif, Compte compteConnecte) throws ValidationException, SQLException {
+=======
+    /** Réserve des places précises choisies sur le plan, avec une catégorie tarifaire */
+    public boolean reserverPlacesChoisies(int idSeance, String nom, String prenom,
+                                          List<String> places, String categorieTarif,
+                                          Compte compteConnecte) throws ValidationException, SQLException {
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
 
         if (idSeance <= 0) {
             throw new ValidationException("Séance invalide.");
@@ -284,7 +315,11 @@ public class SeanceService {
             throw new ValidationException("Utilisateur non identifié pour cette réservation.");
         }
 
+<<<<<<< HEAD
         String categorie = extraireCategorieTarif(categorieTarif);
+=======
+        String categorie = normaliserCategorie(categorieTarif);
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         double montant = calculerMontant(categorie, places.size());
 
         Reservation r = new Reservation(
@@ -294,6 +329,9 @@ public class SeanceService {
                 places.size(),
                 compteConnecte.getId(),
                 compteConnecte.getRole());
+        r.setCategorieTarif(categorie);
+        r.setMontantTotal(montant);
+
         r.setCategorieTarif(categorie);
         r.setMontantTotal(montant);
 
@@ -395,7 +433,10 @@ public class SeanceService {
 
         List<Seance> existantes = seanceDAO.findAll();
         for (Seance s : existantes) {
+<<<<<<< HEAD
             // Ignorer la séance qu'on est en train de modifier
+=======
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
             if (s.getIdSeance() == idSeanceActuelle) {
                 continue;
             }
@@ -404,7 +445,10 @@ public class SeanceService {
                 int dureeExistante = getDureeFilm(s.getIdFilm()) + PAUSE_NETTOYAGE_MINUTES;
                 int finExistante = debutExistant + dureeExistante;
 
+<<<<<<< HEAD
                 // Chevauchement des deux créneaux horaires
+=======
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
                 if (debutNouveau < finExistante && finNouveau > debutExistant) {
                     throw new SalleErreur(idSalle, date + " à " + s.getHeure());
                 }
@@ -417,7 +461,11 @@ public class SeanceService {
             Film f = filmDAO.findById(idFilm);
             return f.getDuree();
         } catch (Exception e) {
+<<<<<<< HEAD
             return 120; // durée par défaut si non trouvée
+=======
+            return 120;
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         }
     }
 
@@ -429,4 +477,8 @@ public class SeanceService {
         LocalTime t = LocalTime.parse(h);
         return t.getHour() * 60 + t.getMinute();
     }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290

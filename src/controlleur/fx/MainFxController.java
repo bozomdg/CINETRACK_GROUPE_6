@@ -16,7 +16,8 @@ import modele.Compte;
 
 /**
  * Contrôleur JavaFX de la fenêtre principale (main.fxml).
- * Gère la navigation entre les vues Films, Séances et Gestionnaires.
+ * Gère la navigation entre les vues Films, Séances, Salles, Gestionnaires et Statistiques.
+ * Le rôle "manager" n'a accès qu'aux Statistiques (lecture seule).
  */
 public class MainFxController implements Initializable {
 
@@ -27,6 +28,10 @@ public class MainFxController implements Initializable {
     @FXML private Button     btnSeances;
     @FXML private Button     btnSalles;
     @FXML private Button     btnGestionnaires;
+    @FXML private Button     btnStatistiques;
+    @FXML private Label      labelNavigation;
+    @FXML private Label      labelAnalyse;
+    @FXML private Label      labelAdministration;
     @FXML private BorderPane contentArea;   // Zone centrale où charger les sous-vues
 
     // ───── État ───────────────────────────────────────────────────────────
@@ -53,14 +58,41 @@ public class MainFxController implements Initializable {
         labelUser.setText(compte.getUsername());
         labelRole.setText(compte.getRole().toUpperCase());
 
-        // Masquer le bouton Gestionnaires pour les non-admins
-        boolean estAdmin = "admin".equalsIgnoreCase(compte.getRole());
-        btnGestionnaires.setVisible(estAdmin);
-        btnGestionnaires.setManaged(estAdmin);
+        boolean estAdmin   = "admin".equalsIgnoreCase(compte.getRole());
+        boolean estManager = "manager".equalsIgnoreCase(compte.getRole());
 
-        // Charger la vue Films par défaut
+        // Gestionnaires : admin uniquement
+        afficher(btnGestionnaires, estAdmin);
+        afficher(labelAdministration, estAdmin);
+
+        // Statistiques : manager uniquement
+        afficher(btnStatistiques, estManager);
+        afficher(labelAnalyse, estManager);
+
+        // Films / Séances / Salles : tout le monde SAUF le manager
+        afficher(btnFilms, !estManager);
+        afficher(btnSeances, !estManager);
+        afficher(btnSalles, !estManager);
+        afficher(labelNavigation, !estManager);
+
+        // Vue par défaut
         boutonActif = btnFilms;
-        chargerVue("/fxml/films.fxml");
+        if (estManager) {
+            activerBouton(btnStatistiques);
+            chargerVue("/fxml/statistiques.fxml");
+        } else {
+            chargerVue("/fxml/films.fxml");
+        }
+    }
+
+    /** Affiche ou masque complètement un élément de la barre latérale. */
+    private void afficher(javafx.scene.Node noeud, boolean visible) {
+        noeud.setVisible(visible);
+        noeud.setManaged(visible);
+    }
+
+    private boolean estManager() {
+        return compteConnecte != null && "manager".equalsIgnoreCase(compteConnecte.getRole());
     }
 
     // ───── Actions FXML (navigation) ──────────────────────────────────────
@@ -68,6 +100,7 @@ public class MainFxController implements Initializable {
     /** Navigation vers la gestion des films */
     @FXML
     private void handleFilms() {
+        if (estManager()) return;
         activerBouton(btnFilms);
         chargerVue("/fxml/films.fxml");
     }
@@ -75,6 +108,7 @@ public class MainFxController implements Initializable {
     /** Navigation vers la gestion des séances */
     @FXML
     private void handleSeances() {
+        if (estManager()) return;
         activerBouton(btnSeances);
         chargerVue("/fxml/seances.fxml");
     }
@@ -82,6 +116,7 @@ public class MainFxController implements Initializable {
     /** Navigation vers la gestion des salles */
     @FXML
     private void handleSalles() {
+        if (estManager()) return;
         activerBouton(btnSalles);
         chargerVue("/fxml/salles.fxml");
     }
@@ -95,18 +130,27 @@ public class MainFxController implements Initializable {
         }
     }
 
+    /** Navigation vers les statistiques (manager seulement, lecture seule) */
+    @FXML
+    private void handleStatistiques() {
+        if (estManager()) {
+            activerBouton(btnStatistiques);
+            chargerVue("/fxml/statistiques.fxml");
+        }
+    }
+
     /** Déconnexion : ferme la fenêtre principale, ouvre la connexion */
     @FXML
     private void handleDeconnexion() {
         try {
             FXMLLoader loader = new FXMLLoader(
-                getClass().getResource("/fxml/connexion.fxml")
+                    getClass().getResource("/fxml/connexion.fxml")
             );
             Parent racine = loader.load();
 
             Scene scene = new Scene(racine, 440, 560);
             scene.getStylesheets().add(
-                getClass().getResource("/css/style.css").toExternalForm()
+                    getClass().getResource("/css/style.css").toExternalForm()
             );
 
             Stage stageConnexion = new Stage();
@@ -141,7 +185,7 @@ public class MainFxController implements Initializable {
     private void chargerVue(String cheminFxml) {
         try {
             FXMLLoader loader = new FXMLLoader(
-                getClass().getResource(cheminFxml)
+                    getClass().getResource(cheminFxml)
             );
             Parent vue = loader.load();
 
@@ -149,6 +193,12 @@ public class MainFxController implements Initializable {
             Object controller = loader.getController();
             if (controller instanceof SeanceFxController seanceCtrl) {
                 seanceCtrl.setCompteConnecte(compteConnecte);
+            } else if (controller instanceof FilmFxController filmCtrl) {
+                filmCtrl.setCompteConnecte(compteConnecte);
+            } else if (controller instanceof SalleFxController salleCtrl) {
+                salleCtrl.setCompteConnecte(compteConnecte);
+            } else if (controller instanceof StatistiqueFxController statCtrl) {
+                statCtrl.setCompteConnecte(compteConnecte);
             }
 
             contentArea.setCenter(vue);

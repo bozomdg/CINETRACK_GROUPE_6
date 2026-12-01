@@ -1,4 +1,3 @@
-
 package dao;
 
 import java.sql.Connection;
@@ -54,10 +53,49 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
                 liste.add(r);
             }
 
+            // Numéros des places (réservations faites avec le plan de salle)
+            try (PreparedStatement ps2 = con.prepareStatement(
+                    "SELECT id_reservation, numero_place FROM place_reservee WHERE id_seance = ?")) {
+                ps2.setInt(1, idSeance);
+                java.util.Map<Integer, List<String>> parReservation = new java.util.HashMap<>();
+                try (ResultSet rs2 = ps2.executeQuery()) {
+                    while (rs2.next()) {
+                        parReservation
+                                .computeIfAbsent(rs2.getInt("id_reservation"), k -> new ArrayList<>())
+                                .add(rs2.getString("numero_place"));
+                    }
+                }
+                for (Reservation r : liste) {
+                    List<String> numeros = parReservation.get(r.getIdReservation());
+                    if (numeros != null) {
+                        numeros.sort(ReservationDaoImpl::comparerPlaces);
+                        r.setNumerosPlaces(String.join(", ", numeros));
+                    }
+                }
+            } catch (SQLException e2) {
+                System.err.println("Erreur lecture des places : " + e2.getMessage());
+            }
+
         } catch (SQLException e) {
             System.err.println("Erreur findBySeance : " + e.getMessage());
         }
         return liste;
+    }
+
+    /** Trie les places par rangée puis par numéro (A2 avant A10) */
+    private static int comparerPlaces(String a, String b) {
+        String ra = a.replaceAll("\\d", "");
+        String rb = b.replaceAll("\\d", "");
+        int c = ra.compareTo(rb);
+        if (c != 0) {
+            return c;
+        }
+        String na = a.replaceAll("\\D", "");
+        String nb = b.replaceAll("\\D", "");
+        if (na.isEmpty() || nb.isEmpty()) {
+            return a.compareTo(b);
+        }
+        return Integer.compare(Integer.parseInt(na), Integer.parseInt(nb));
     }
 
     /** Retourne toutes les réservations */
@@ -116,6 +154,7 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
         return tarifs;
     }
 
+<<<<<<< HEAD
     /** Recherche l'id du tarif correspondant à une catégorie */
     private int chercherIdTarif(Connection con, String categorieTarif) throws SQLException {
         String cat = (categorieTarif != null && !categorieTarif.isBlank())
@@ -141,10 +180,15 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
         return 1;
     }
 
+=======
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
     /** Ajoute une réservation */
     @Override
     public boolean insert(Reservation r) throws SQLException {
         try (Connection con = DatabaseConnection.getConnection()) {
+
+            // 0. Tarif choisi (vérifié avant de toucher aux places)
+            int idTarif = trouverIdTarif(con, r.getCategorieTarif());
 
             // 1. Retirer les places de la séance (marche seulement s'il y en a assez)
             String sqlPlaces = "UPDATE seance SET place_dispo = place_dispo - ? "
@@ -185,9 +229,12 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
                 ps3.close();
             }
 
+<<<<<<< HEAD
             // 4. Chercher le tarif correspondant à la catégorie choisie
             int idTarif = chercherIdTarif(con, r.getCategorieTarif());
 
+=======
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
             // 5. Enregistrer la réservation
             String sqlReservation = "INSERT INTO reservation (nb_place, statut, id_client, id_seance, id_tarif) "
                     + "VALUES (?, 'CONFIRMEE', ?, ?, ?)";
@@ -201,6 +248,21 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
 
             return true;
         }
+    }
+
+    /** Retourne l'id du tarif correspondant à la catégorie choisie. */
+    private int trouverIdTarif(Connection con, String categorie) throws SQLException {
+        String cat = (categorie == null || categorie.isBlank()) ? "NORMAL" : categorie.trim().toUpperCase();
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT id_tarif FROM tarif WHERE categorie = ?::categorie_tarif")) {
+            ps.setString(1, cat);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("id_tarif");
+                }
+            }
+        }
+        throw new SQLException("Tarif introuvable pour la catégorie : " + cat);
     }
 
     /** Retourne les numéros de places déjà prises pour une séance */
@@ -267,8 +329,13 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
                     ps3.close();
                 }
 
+<<<<<<< HEAD
                 // 3. Chercher le tarif correspondant à la catégorie choisie
                 int idTarif = chercherIdTarif(con, r.getCategorieTarif());
+=======
+                // 3. Tarif choisi (NORMAL, ETUDIANT, ENFANT, SENIOR)
+                int idTarif = trouverIdTarif(con, r.getCategorieTarif());
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
 
                 // 4. Enregistrer la réservation et récupérer son id
                 int idReservation = -1;

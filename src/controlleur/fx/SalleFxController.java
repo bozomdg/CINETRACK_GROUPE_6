@@ -18,7 +18,9 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 
+import modele.Compte;
 import modele.Salle;
+import service.CompteService;
 import service.SalleService;
 
 /**
@@ -38,21 +40,38 @@ public class SalleFxController implements Initializable {
     @FXML private Label labelTitreFormulaire;
     @FXML private Label labelMessage;
 
-    // Service métier pour les salles
+    // Services métier
     private SalleService serviceSalle = new SalleService();
+    private CompteService compteService = new CompteService();
+    private Compte compteConnecte;
 
     // ID de la salle sélectionnée (-1 = aucune)
     private int idSalleSelectionnee = -1;
+
+    /** Appelé par MainFxController : le caissier n'a pas le droit de modifier. */
+    public void setCompteConnecte(Compte compte) {
+        this.compteConnecte = compte;
+        if (compteService.estCaissier(compte)) {
+            // on retire le panneau de formulaire (zone de droite du BorderPane)
+            javafx.scene.Node n = tableSalles;
+            while (n != null && !(n instanceof javafx.scene.layout.BorderPane)) {
+                n = n.getParent();
+            }
+            if (n != null) {
+                ((javafx.scene.layout.BorderPane) n).setRight(null);
+            }
+        }
+    }
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         // Configuration des colonnes
         colIdSalle.setCellValueFactory(donnees ->
-            new SimpleIntegerProperty(donnees.getValue().getIdSalle()).asObject());
+                new SimpleIntegerProperty(donnees.getValue().getIdSalle()).asObject());
         colNomSalle.setCellValueFactory(donnees ->
-            new SimpleStringProperty(donnees.getValue().getNom()));
+                new SimpleStringProperty(donnees.getValue().getNom()));
         colCapacite.setCellValueFactory(donnees ->
-            new SimpleIntegerProperty(donnees.getValue().getCapacite()).asObject());
+                new SimpleIntegerProperty(donnees.getValue().getCapacite()).asObject());
 
         chargerSalles();
     }
@@ -93,6 +112,7 @@ public class SalleFxController implements Initializable {
         String capacite = champCapacite.getText().trim();
 
         try {
+            compteService.verifierDroitGestion(compteConnecte);
             serviceSalle.ajouterSalle(nom, capacite);
             viderFormulaire();
             chargerSalles();
@@ -113,6 +133,7 @@ public class SalleFxController implements Initializable {
         String capacite = champCapacite.getText().trim();
 
         try {
+            compteService.verifierDroitGestion(compteConnecte);
             serviceSalle.modifierSalle(idSalleSelectionnee, nom, capacite);
             viderFormulaire();
             chargerSalles();
@@ -137,6 +158,7 @@ public class SalleFxController implements Initializable {
         Optional<ButtonType> reponse = alerte.showAndWait();
         if (reponse.isPresent() && reponse.get() == ButtonType.OK) {
             try {
+                compteService.verifierDroitGestion(compteConnecte);
                 serviceSalle.supprimerSalle(idSalleSelectionnee);
                 viderFormulaire();
                 chargerSalles();

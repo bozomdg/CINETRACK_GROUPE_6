@@ -18,8 +18,13 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+<<<<<<< HEAD
+=======
+import javafx.scene.layout.VBox;
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
 import modele.Compte;
 import modele.Film;
+import service.CompteService;
 import service.FilmService;
 
 public class FilmFxController implements Initializable {
@@ -40,11 +45,21 @@ public class FilmFxController implements Initializable {
 
     @FXML private Label labelTitreFormulaire;
     @FXML private Label labelMessage;
+<<<<<<< HEAD
     @FXML private ScrollPane panneauFormulaire;   // panneau de droite (formulaire)
 
     // ----- attributs -----
     private FilmService serviceFilm = new FilmService();
     private int idFilmSelectionne = -1;           // -1 = aucun film sélectionné
+=======
+    @FXML private VBox panneauFormulaire;   // le panneau de droite (formulaire)
+
+    // ----- attributs -----
+    private FilmService serviceFilm = new FilmService();
+    private CompteService compteService = new CompteService();
+    private Compte compteConnecte;
+    private int idFilmSelectionne = -1;     // -1 = aucun film sélectionné
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
 
     private ObservableList<String> listeGenres = FXCollections.observableArrayList(
             "Action", "Comédie", "Drame", "Horreur",
@@ -52,9 +67,15 @@ public class FilmFxController implements Initializable {
             "Documentaire", "Romance", "Aventure");
 
     // Le caissier peut seulement consulter : on cache le formulaire
+<<<<<<< HEAD
     // (appelée par MainFxController après le chargement du FXML)
     public void setCompteConnecte(Compte compte) {
         if (compte != null && compte.getRole().equalsIgnoreCase("caissier")) {
+=======
+    public void setCompteConnecte(Compte compte) {
+        this.compteConnecte = compte;
+        if (compteService.estCaissier(compte)) {
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
             panneauFormulaire.setVisible(false);
             panneauFormulaire.setManaged(false);
         }
@@ -108,7 +129,10 @@ public class FilmFxController implements Initializable {
 
     @FXML
     private void actionFiltrer() {
+<<<<<<< HEAD
         labelMessage.setText("");
+=======
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         chargerFilms();
     }
 
@@ -125,12 +149,12 @@ public class FilmFxController implements Initializable {
         champDuree.setText(film.getDureeFormatee());
         champSynopsis.setText(film.getSynopsis());
         labelTitreFormulaire.setText("Modifier le film");
-        afficherMessage("Film sélectionné : " + film.getTitre(), false);
     }
 
     // ----- ajouter / modifier / supprimer -----
     @FXML
     private void actionAjouter() {
+<<<<<<< HEAD
         if (!champsValides()) {
             return;
         }
@@ -140,6 +164,15 @@ public class FilmFxController implements Initializable {
             viderFormulaire();
             chargerFilms();
             afficherMessage("Film ajouté avec succès.", false);   // en dernier, sinon il est effacé
+=======
+        try {
+            compteService.verifierDroitGestion(compteConnecte);
+            serviceFilm.ajouterFilm(champTitre.getText(), comboGenre.getValue(),
+                    champDuree.getText(), champSynopsis.getText());
+            viderFormulaire();
+            chargerFilms();
+            afficherMessage("Film ajouté avec succès.", false);
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         } catch (Exception e) {
             afficherMessage("Erreur : " + e.getMessage(), true);
         }
@@ -151,6 +184,7 @@ public class FilmFxController implements Initializable {
             afficherMessage("Sélectionnez un film dans le tableau.", true);
             return;
         }
+<<<<<<< HEAD
         if (!champsValides()) {
             return;
         }
@@ -158,6 +192,12 @@ public class FilmFxController implements Initializable {
             serviceFilm.modifierFilm(idFilmSelectionne, champTitre.getText().trim(),
                     comboGenre.getValue(), champDuree.getText().trim(),
                     champSynopsis.getText().trim());
+=======
+        try {
+            compteService.verifierDroitGestion(compteConnecte);
+            serviceFilm.modifierFilm(idFilmSelectionne, champTitre.getText(),
+                    comboGenre.getValue(), champDuree.getText(), champSynopsis.getText());
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
             viderFormulaire();
             chargerFilms();
             afficherMessage("Film modifié avec succès.", false);
@@ -177,11 +217,15 @@ public class FilmFxController implements Initializable {
         Alert alerte = new Alert(Alert.AlertType.CONFIRMATION);
         alerte.setTitle("Confirmation");
         alerte.setHeaderText("Supprimer ce film ?");
+<<<<<<< HEAD
         alerte.setContentText("Cette action est irréversible.");
+=======
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
         Optional<ButtonType> reponse = alerte.showAndWait();
 
         if (reponse.isPresent() && reponse.get() == ButtonType.OK) {
             try {
+                compteService.verifierDroitGestion(compteConnecte);
                 serviceFilm.supprimerFilm(idFilmSelectionne);
                 viderFormulaire();
                 chargerFilms();
@@ -199,6 +243,7 @@ public class FilmFxController implements Initializable {
 
     // ----- méthodes utilitaires -----
 
+<<<<<<< HEAD
     // vérifie que les champs obligatoires sont remplis
     private boolean champsValides() {
         if (champTitre.getText().trim().isEmpty()
@@ -211,6 +256,8 @@ public class FilmFxController implements Initializable {
     }
 
     // remet le formulaire à zéro
+=======
+>>>>>>> 4312fcb3f729fbf89a8bd6aa1f80b9294b661290
     private void viderFormulaire() {
         idFilmSelectionne = -1;
         champTitre.clear();

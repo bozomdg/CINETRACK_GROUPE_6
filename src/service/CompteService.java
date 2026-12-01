@@ -114,6 +114,22 @@ public class CompteService {
     }
 
     /**
+     * Règle métier des droits : un caissier est en lecture seule sur les films, salles et séances.
+     */
+    public boolean estCaissier(Compte compte) {
+        return compte != null && "caissier".equalsIgnoreCase(compte.getRole());
+    }
+
+    /**
+     * Vérifie que le compte connecté a le droit de modifier les données (films, salles, séances).
+     */
+    public void verifierDroitGestion(Compte compte) throws ValidationException {
+        if (estCaissier(compte)) {
+            throw new ValidationException("Action non autorisée pour un caissier.");
+        }
+    }
+
+    /**
      * Récupère l'historique des logs d'activité sur les gestionnaires.
      */
     public List<LogGestionnaire> getLogsActivite() {
