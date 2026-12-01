@@ -1,169 +1,250 @@
-
 package controlleur.fx;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
-
 /**
- * Fenêtre affichant le plan de la salle.
- * L'utilisateur clique sur les fauteuils libres pour les sélectionner.
- * Rouge = déjà réservé, gris = libre, vert = sélectionné.
+ * Fenêtre affichant le plan de la salle de cinéma.
+ * Blanc = libre, vert = sélectionné, rouge = déjà réservé.
  */
 public class PlanSalleDialog {
 
-    private static final int PLACES_PAR_RANGEE = 10;
-    private static final int COLONNE_ALLEE = PLACES_PAR_RANGEE / 2; // allée au milieu
+    // ----- styles des fauteuils -----
+    private static final String STYLE_BASE =
+            "-fx-border-width: 1.2 1.2 2.8 1.2; "
+            + "-fx-border-radius: 5 5 3 3; -fx-background-radius: 5 5 3 3; "
+            + "-fx-font-size: 10px; -fx-font-weight: bold; -fx-padding: 0;";
 
     private static final String STYLE_LIBRE =
-            "-fx-background-color: #d9d9d9; -fx-text-fill: #333; -fx-font-size: 10px; "
-                    + "-fx-background-radius: 6; -fx-cursor: hand;";
+            "-fx-background-color: #ffffff; -fx-border-color: #8c959f; "
+            + "-fx-text-fill: #343a40; -fx-cursor: hand; " + STYLE_BASE;
+
     private static final String STYLE_SELECTIONNE =
-            "-fx-background-color: #28a745; -fx-text-fill: white; -fx-font-size: 10px; "
-                    + "-fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;";
+            "-fx-background-color: #28a745; -fx-border-color: #1e7e34; "
+            + "-fx-text-fill: #ffffff; -fx-cursor: hand; " + STYLE_BASE;
+
     private static final String STYLE_OCCUPE =
-            "-fx-background-color: #dc143c; -fx-text-fill: white; -fx-font-size: 10px; "
-                    + "-fx-background-radius: 6; -fx-opacity: 0.85;";
+            "-fx-background-color: #dc3545; -fx-border-color: #a71d2a; "
+            + "-fx-text-fill: #ffffff; -fx-opacity: 0.85; " + STYLE_BASE;
+
+    // ----- attributs partagés entre les méthodes -----
+    // les fauteuils sont ajoutés dans l'ordre A1, A2, ... B1, B2, ...
+    private List<ToggleButton> sieges = new ArrayList<>();
+    private Label labelSelection = new Label("Aucune place sélectionnée");
+    private Node boutonOk;
 
     /**
      * Affiche le plan et retourne la liste des places choisies
      * (liste vide si l'utilisateur annule).
      */
     public static List<String> afficher(Window parent, String titre, int capacite, Set<String> occupees) {
+        PlanSalleDialog plan = new PlanSalleDialog();
+        return plan.ouvrir(parent, titre, capacite, occupees);
+    }
 
+    private List<String> ouvrir(Window parent, String titre, int capacite, Set<String> occupees) {
+        // fenêtre de dialogue
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle("Plan de la salle");
-        dialog.setHeaderText(titre);
+        dialog.setHeaderText(titre + "  (" + capacite + " places au total)");
         if (parent != null) {
             dialog.initOwner(parent);
         }
+        dialog.getDialogPane().setStyle("-fx-background-color: #ffffff;");
 
         ButtonType btnValider = new ButtonType("Valider les places", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(btnValider, ButtonType.CANCEL);
 
-        Set<String> choisies = new TreeSet<>((a, b) -> comparerPlaces(a, b));
-        Label labelSelection = new Label("Aucune place sélectionnée");
-        labelSelection.setStyle("-fx-font-weight: bold;");
-        labelSelection.setWrapText(true);
-
-        Node boutonOk = dialog.getDialogPane().lookupButton(btnValider);
+        // le bouton "Valider" est grisé tant qu'aucune place n'est choisie
+        boutonOk = dialog.getDialogPane().lookupButton(btnValider);
         boutonOk.setDisable(true);
 
-        // ─── Grille des fauteuils ───
-        GridPane grille = new GridPane();
-        grille.setHgap(5);
-        grille.setVgap(5);
-        grille.setAlignment(Pos.CENTER);
+        labelSelection.setStyle("-fx-font-weight: bold; -fx-text-fill: #343a40;");
+        labelSelection.setWrapText(true);
 
-        int nbRangees = (int) Math.ceil(capacite / (double) PLACES_PAR_RANGEE);
-        for (int r = 0; r < nbRangees; r++) {
-            String lettre = lettreRangee(r);
+        // dimensions adaptées à la capacité de la salle
+        int placesParRangee = calculerPlacesParRangee(capacite);
+        int nbRangees = (int) Math.ceil(capacite / (double) placesParRangee);
+        int tailleSiege = (placesParRangee > 12) ? 26 : 30;
+        double largeurEcran = Math.max(360, placesParRangee * (tailleSiege + 5) + 40);
 
-            Label etiquette = new Label(lettre);
-            etiquette.setMinWidth(24);
-            etiquette.setStyle("-fx-font-weight: bold;");
-            grille.add(etiquette, 0, r);
-
-            for (int n = 1; n <= PLACES_PAR_RANGEE; n++) {
-                int index = r * PLACES_PAR_RANGEE + n;
-                if (index > capacite) break; // dernière rangée incomplète
-
-                String numero = lettre + n;
-                ToggleButton siege = new ToggleButton(String.valueOf(n));
-                siege.setPrefSize(36, 30);
-                siege.setMinSize(36, 30);
-
-                if (occupees.contains(numero)) {
-                    siege.setDisable(true);
-                    siege.setStyle(STYLE_OCCUPE);
-                } else {
-                    siege.setStyle(STYLE_LIBRE);
-                    siege.setOnAction(e -> {
-                        if (siege.isSelected()) {
-                            choisies.add(numero);
-                            siege.setStyle(STYLE_SELECTIONNE);
-                        } else {
-                            choisies.remove(numero);
-                            siege.setStyle(STYLE_LIBRE);
-                        }
-                        boutonOk.setDisable(choisies.isEmpty());
-                        labelSelection.setText(choisies.isEmpty()
-                                ? "Aucune place sélectionnée"
-                                : choisies.size() + " place(s) : " + String.join(", ", choisies));
-                    });
-                }
-
-                // décalage d'une colonne après la moitié pour créer l'allée centrale
-                int colonne = n <= COLONNE_ALLEE ? n : n + 1;
-                grille.add(siege, colonne, r);
-            }
-        }
+        // les 4 parties de la fenêtre
+        Label ecran = creerEcran(largeurEcran);
+        GridPane grille = creerGrille(capacite, placesParRangee, nbRangees, tailleSiege, occupees);
 
         ScrollPane defilement = new ScrollPane(grille);
         defilement.setFitToWidth(true);
-        defilement.setPrefViewportHeight(Math.min(380, nbRangees * 35 + 20));
-        defilement.setStyle("-fx-background-color: transparent;");
+        defilement.setPrefViewportHeight(Math.min(420, Math.max(180, nbRangees * 34 + 30)));
+        defilement.setStyle("-fx-background-color: #ffffff; -fx-background: #ffffff; "
+                + "-fx-border-color: transparent;");
 
-        // ─── Écran ───
-        Label ecran = new Label("É C R A N");
-        ecran.setMaxWidth(Double.MAX_VALUE);
-        ecran.setAlignment(Pos.CENTER);
-        ecran.setStyle("-fx-background-color: #555; -fx-text-fill: white; "
-                + "-fx-padding: 6; -fx-background-radius: 4 4 20 20; -fx-font-weight: bold;");
+        HBox legende = creerLegende(capacite, occupees);
 
-        // ─── Légende ───
-        HBox legende = new HBox(14,
-                pastille("#d9d9d9", "Libre"),
-                pastille("#28a745", "Sélectionné"),
-                pastille("#dc143c", "Réservé"));
-        legende.setAlignment(Pos.CENTER);
-
-        VBox contenu = new VBox(12, ecran, defilement, legende, labelSelection);
-        contenu.setPadding(new Insets(10));
-        contenu.setPrefWidth(520);
+        VBox contenu = new VBox(14, ecran, defilement, legende, labelSelection);
+        contenu.setAlignment(Pos.TOP_CENTER);
+        contenu.setPadding(new Insets(14));
+        contenu.setStyle("-fx-background-color: #ffffff;");
+        contenu.setPrefWidth(placesParRangee > 12 ? 740 : 540);
         dialog.getDialogPane().setContent(contenu);
 
-        boolean valide = dialog.showAndWait().filter(b -> b == btnValider).isPresent();
-        return valide ? new ArrayList<>(choisies) : new ArrayList<>();
+        // affichage et résultat
+        Optional<ButtonType> reponse = dialog.showAndWait();
+        if (reponse.isPresent() && reponse.get() == btnValider) {
+            return placesChoisies();
+        }
+        return new ArrayList<>();
     }
 
-    private static HBox pastille(String couleur, String texte) {
+    // ----- construction des éléments -----
+
+    private Label creerEcran(double largeur) {
+        Label ecran = new Label("É C R A N");
+        ecran.setMinWidth(largeur);
+        ecran.setAlignment(Pos.CENTER);
+        ecran.setStyle("-fx-background-color: #2f3136; -fx-text-fill: #ffffff; "
+                + "-fx-font-size: 10px; -fx-font-weight: bold; "
+                + "-fx-background-radius: 0 0 10 10; -fx-padding: 4;");
+        return ecran;
+    }
+
+    private GridPane creerGrille(int capacite, int placesParRangee, int nbRangees,
+                                 int tailleSiege, Set<String> occupees) {
+        GridPane grille = new GridPane();
+        grille.setHgap(5);
+        grille.setVgap(6);
+        grille.setAlignment(Pos.CENTER);
+        grille.setPadding(new Insets(12, 16, 12, 16));
+        grille.setStyle("-fx-background-color: #ffffff;");
+
+        int colonneAllee = placesParRangee / 2;   // l'allée est après ce fauteuil
+
+        for (int r = 0; r < nbRangees; r++) {
+            String lettre = String.valueOf((char) ('A' + r));   // 0 -> A, 1 -> B ...
+
+            // lettre de la rangée à gauche
+            Label etiquette = new Label(lettre);
+            etiquette.setMinWidth(40);
+            etiquette.setPadding(new Insets(0, 15, 0, 0));
+            etiquette.setAlignment(Pos.CENTER_RIGHT);
+            etiquette.setStyle("-fx-font-weight: bold; -fx-text-fill: #6c757d; -fx-font-size: 11px;");
+            grille.add(etiquette, 0, r);
+
+            // fauteuils de la rangée
+            for (int n = 1; n <= placesParRangee; n++) {
+                if (r * placesParRangee + n > capacite) {
+                    break;   // on s'arrête exactement à la capacité
+                }
+                ToggleButton siege = creerSiege(lettre + n, n, tailleSiege, occupees);
+                grille.add(siege, n, r);
+
+                // allée centrale : marge à gauche du premier fauteuil du bloc de droite
+                if (n == colonneAllee + 1) {
+                    GridPane.setMargin(siege, new Insets(0, 0, 0, 27));
+                }
+            }
+        }
+        return grille;
+    }
+
+    private ToggleButton creerSiege(String numero, int n, int taille, Set<String> occupees) {
+        ToggleButton siege = new ToggleButton(String.valueOf(n));
+        siege.setUserData(numero);   // on garde le numéro de place (ex : "B3") dans le bouton
+        siege.setPrefSize(taille, taille - 4);
+        siege.setMinSize(taille, taille - 4);
+        siege.setMaxSize(taille, taille - 4);
+
+        if (occupees.contains(numero)) {
+            siege.setDisable(true);
+            siege.setStyle(STYLE_OCCUPE);
+        } else {
+            siege.setStyle(STYLE_LIBRE);
+            siege.setOnAction(e -> clicSurSiege(siege));
+        }
+        sieges.add(siege);
+        return siege;
+    }
+
+    private HBox creerLegende(int capacite, Set<String> occupees) {
+        int nbLibres = Math.max(0, capacite - occupees.size());
+        HBox legende = new HBox(18,
+                pastille("#ffffff", "#8c959f", "Libre (" + nbLibres + ")"),
+                pastille("#28a745", "#1e7e34", "Sélectionné"),
+                pastille("#dc3545", "#a71d2a", "Réservé (" + occupees.size() + ")"));
+        legende.setAlignment(Pos.CENTER);
+        return legende;
+    }
+
+    private HBox pastille(String fond, String bordure, String texte) {
         Region carre = new Region();
-        carre.setPrefSize(14, 14);
-        carre.setMinSize(14, 14);
-        carre.setStyle("-fx-background-color: " + couleur + "; -fx-background-radius: 3;");
-        HBox box = new HBox(5, carre, new Label(texte));
+        carre.setPrefSize(15, 14);
+        carre.setMinSize(15, 14);
+        carre.setStyle("-fx-background-color: " + fond + "; -fx-border-color: " + bordure
+                + "; -fx-border-width: 1.2 1.2 2.5 1.2; -fx-border-radius: 3; -fx-background-radius: 3;");
+
+        Label label = new Label(texte);
+        label.setStyle("-fx-text-fill: #495057; -fx-font-size: 12px;");
+
+        HBox box = new HBox(6, carre, label);
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
     }
 
-    /** 0 → A, 1 → B ... 25 → Z, 26 → AA ... */
-    private static String lettreRangee(int index) {
-        StringBuilder sb = new StringBuilder();
-        int i = index;
-        do {
-            sb.insert(0, (char) ('A' + (i % 26)));
-            i = i / 26 - 1;
-        } while (i >= 0);
-        return sb.toString();
+    // ----- gestion de la sélection -----
+
+    // appelée quand on clique sur un fauteuil libre
+    private void clicSurSiege(ToggleButton siege) {
+        if (siege.isSelected()) {
+            siege.setStyle(STYLE_SELECTIONNE);
+        } else {
+            siege.setStyle(STYLE_LIBRE);
+        }
+
+        List<String> places = placesChoisies();
+        boutonOk.setDisable(places.isEmpty());
+
+        if (places.isEmpty()) {
+            labelSelection.setText("Aucune place sélectionnée");
+        } else {
+            labelSelection.setText(places.size() + " place(s) : " + String.join(", ", places));
+        }
     }
 
-    /** Tri naturel : A1, A2, A10, B1 ... */
-    private static int comparerPlaces(String a, String b) {
-        String ra = a.replaceAll("\\d", "");
-        String rb = b.replaceAll("\\d", "");
-        if (ra.length() != rb.length()) return Integer.compare(ra.length(), rb.length());
-        int c = ra.compareTo(rb);
-        if (c != 0) return c;
-        return Integer.compare(Integer.parseInt(a.replaceAll("\\D", "")),
-                Integer.parseInt(b.replaceAll("\\D", "")));
+    // parcourt les fauteuils (déjà dans l'ordre) et garde ceux qui sont sélectionnés
+    private List<String> placesChoisies() {
+        List<String> places = new ArrayList<>();
+        for (ToggleButton siege : sieges) {
+            if (siege.isSelected()) {
+                places.add((String) siege.getUserData());
+            }
+        }
+        return places;
+    }
+
+    // nombre de fauteuils par rangée selon la taille de la salle
+    private int calculerPlacesParRangee(int capacite) {
+        if (capacite <= 30) {
+            return 8;
+        }
+        if (capacite <= 100) {
+            return 10;
+        }
+        return 20;
     }
 }

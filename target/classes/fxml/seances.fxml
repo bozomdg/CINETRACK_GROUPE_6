@@ -175,23 +175,23 @@
                           prefWidth="Infinity"
                           styleClass="combo-box"/>
 
-                <Button text="  Confirmer la réservation"
-                        styleClass="btn-primary"
-                        onAction="#handleReserver"
+                <!-- Choix des places sur le plan de salle -->
+                <Button text="  Choisir les places sur le plan"
+                        styleClass="btn-success"
+                        onAction="#handleChoisirPlaces"
                         prefWidth="Infinity"
                         style="-fx-padding: 9 0 9 0;">
                     <VBox.margin><Insets top="6"/></VBox.margin>
                 </Button>
 
-                <!-- NOUVEAU : choix des places sur le plan de salle -->
-                <Button text="  Choisir les places sur le plan"
-                        styleClass="btn-success"
-                        onAction="#handleChoisirPlaces"
-                        prefWidth="Infinity"
-                        style="-fx-padding: 9 0 9 0;"/>
-
                 <!-- Places choisies sur le plan (en attente de confirmation) -->
                 <Label fx:id="labelPlacesChoisies" text="" wrapText="true" styleClass="label-muted"/>
+
+                <Button text="  Confirmer la réservation"
+                        styleClass="btn-primary"
+                        onAction="#handleReserver"
+                        prefWidth="Infinity"
+                        style="-fx-padding: 9 0 9 0;"/>
 
                 <Button text="  Voir les réservations"
                         styleClass="btn-secondary"

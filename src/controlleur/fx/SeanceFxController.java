@@ -1,26 +1,33 @@
 package controlleur.fx;
 
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.ResourceBundle;
+import java.util.Set;
+
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
-
 import modele.Seance;
 import service.CompteService;
 import service.FilmService;
 import service.SeanceService;
-
-import java.net.URL;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.List;
-import java.util.Set;
-import java.util.ResourceBundle;
 
 /**
  * Contrôleur JavaFX de la vue Séances (seances.fxml).
@@ -151,7 +158,15 @@ public class SeanceFxController implements Initializable {
         try {
             List<Seance> seances = seanceService.getAllSeances();
             tableSeances.setItems(FXCollections.observableArrayList(seances));
-            afficherMessage("", false);
+            // Resélectionne la séance active si elle est toujours dans la liste
+            if (idSeanceSelectionne > 0) {
+                for (Seance item : seances) {
+                    if (item.getIdSeance() == idSeanceSelectionne) {
+                        tableSeances.getSelectionModel().select(item);
+                        break;
+                    }
+                }
+            }
         } catch (Exception e) {
             afficherMessage("Erreur de chargement : " + e.getMessage(), true);
         }
@@ -163,6 +178,7 @@ public class SeanceFxController implements Initializable {
     private void handleRafraichir() {
         viderFormulaire();
         chargerSeances();
+        afficherMessage("", false);
     }
 
     @FXML
