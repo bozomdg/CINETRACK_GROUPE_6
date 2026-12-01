@@ -18,7 +18,9 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 
+import modele.Compte;
 import modele.Salle;
+import service.CompteService;
 import service.SalleService;
 
 /**
@@ -38,19 +40,18 @@ public class SalleFxController implements Initializable {
     @FXML private Label labelTitreFormulaire;
     @FXML private Label labelMessage;
 
-    // Service métier pour les salles
+    // Services métier
     private SalleService serviceSalle = new SalleService();
+    private CompteService compteService = new CompteService();
+    private Compte compteConnecte;
 
     // ID de la salle sélectionnée (-1 = aucune)
     private int idSalleSelectionnee = -1;
 
-    // ───── Droits : le caissier consulte seulement ─────────────────────────
-    private boolean lectureSeule = false;
-
     /** Appelé par MainFxController : le caissier n'a pas le droit de modifier. */
-    public void setCompteConnecte(modele.Compte compte) {
-        lectureSeule = compte != null && "caissier".equalsIgnoreCase(compte.getRole());
-        if (lectureSeule) {
+    public void setCompteConnecte(Compte compte) {
+        this.compteConnecte = compte;
+        if (compteService.estCaissier(compte)) {
             // on retire le panneau de formulaire (zone de droite du BorderPane)
             javafx.scene.Node n = tableSalles;
             while (n != null && !(n instanceof javafx.scene.layout.BorderPane)) {
@@ -60,14 +61,6 @@ public class SalleFxController implements Initializable {
                 ((javafx.scene.layout.BorderPane) n).setRight(null);
             }
         }
-    }
-
-    private boolean refuserSiLectureSeule() {
-        if (lectureSeule) {
-            afficherMessage("Action non autorisée pour un caissier.", true);
-            return true;
-        }
-        return false;
     }
 
     @Override
@@ -115,16 +108,11 @@ public class SalleFxController implements Initializable {
 
     @FXML
     private void actionAjouter() {
-        if (refuserSiLectureSeule()) return;
         String nom = champNom.getText().trim();
         String capacite = champCapacite.getText().trim();
 
-        if (nom.isEmpty() || capacite.isEmpty()) {
-            afficherMessage("Tous les champs sont obligatoires.", true);
-            return;
-        }
-
         try {
+            compteService.verifierDroitGestion(compteConnecte);
             serviceSalle.ajouterSalle(nom, capacite);
             viderFormulaire();
             chargerSalles();
@@ -136,7 +124,6 @@ public class SalleFxController implements Initializable {
 
     @FXML
     private void actionModifier() {
-        if (refuserSiLectureSeule()) return;
         if (idSalleSelectionnee < 0) {
             afficherMessage("Sélectionnez une salle dans le tableau.", true);
             return;
@@ -145,12 +132,8 @@ public class SalleFxController implements Initializable {
         String nom = champNom.getText().trim();
         String capacite = champCapacite.getText().trim();
 
-        if (nom.isEmpty() || capacite.isEmpty()) {
-            afficherMessage("Tous les champs sont obligatoires.", true);
-            return;
-        }
-
         try {
+            compteService.verifierDroitGestion(compteConnecte);
             serviceSalle.modifierSalle(idSalleSelectionnee, nom, capacite);
             viderFormulaire();
             chargerSalles();
@@ -162,7 +145,6 @@ public class SalleFxController implements Initializable {
 
     @FXML
     private void actionSupprimer() {
-        if (refuserSiLectureSeule()) return;
         if (idSalleSelectionnee < 0) {
             afficherMessage("Sélectionnez une salle dans le tableau.", true);
             return;
@@ -176,6 +158,7 @@ public class SalleFxController implements Initializable {
         Optional<ButtonType> reponse = alerte.showAndWait();
         if (reponse.isPresent() && reponse.get() == ButtonType.OK) {
             try {
+                compteService.verifierDroitGestion(compteConnecte);
                 serviceSalle.supprimerSalle(idSalleSelectionnee);
                 viderFormulaire();
                 chargerSalles();

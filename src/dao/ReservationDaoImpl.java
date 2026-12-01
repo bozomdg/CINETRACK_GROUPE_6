@@ -7,7 +7,9 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import connexion.DatabaseConnection;
@@ -23,9 +25,10 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
     public List<Reservation> findBySeance(int idSeance) {
         List<Reservation> liste = new ArrayList<>();
         String sql = "SELECT r.id_reservation, r.id_seance, c.nom_client, c.prenom AS prenom_client, "
-                + "r.nb_place AS nb_places, r.id_client "
+                + "r.nb_place AS nb_places, t.categorie::text AS cat_tarif, (r.nb_place * t.prix) AS montant, r.id_client "
                 + "FROM reservation r "
                 + "JOIN client c ON r.id_client = c.id_client "
+                + "JOIN tarif t ON r.id_tarif = t.id_tarif "
                 + "WHERE r.id_seance = ? "
                 + "ORDER BY r.id_reservation DESC";
 
@@ -45,6 +48,8 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
                         new Timestamp(System.currentTimeMillis()),
                         rs.getInt("id_client"),
                         "client");
+                r.setCategorieTarif(rs.getString("cat_tarif"));
+                r.setMontantTotal(rs.getDouble("montant"));
                 liste.add(r);
             }
 
@@ -98,9 +103,10 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
     public List<Reservation> findAll() {
         List<Reservation> liste = new ArrayList<>();
         String sql = "SELECT r.id_reservation, r.id_seance, c.nom_client, c.prenom AS prenom_client, "
-                + "r.nb_place AS nb_places, r.id_client "
+                + "r.nb_place AS nb_places, t.categorie::text AS cat_tarif, (r.nb_place * t.prix) AS montant, r.id_client "
                 + "FROM reservation r "
                 + "JOIN client c ON r.id_client = c.id_client "
+                + "JOIN tarif t ON r.id_tarif = t.id_tarif "
                 + "ORDER BY r.id_reservation DESC";
 
         try (Connection con = DatabaseConnection.getConnection();
@@ -118,6 +124,8 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
                         new Timestamp(System.currentTimeMillis()),
                         rs.getInt("id_client"),
                         "client");
+                r.setCategorieTarif(rs.getString("cat_tarif"));
+                r.setMontantTotal(rs.getDouble("montant"));
                 liste.add(r);
             }
 
@@ -125,6 +133,25 @@ public class ReservationDaoImpl implements ReservationDaoInterface {
             System.err.println("Erreur findAll : " + e.getMessage());
         }
         return liste;
+    }
+
+    /** Retourne tous les tarifs disponibles en base (catégorie -> prix) */
+    @Override
+    public Map<String, Double> findAllTarifs() {
+        Map<String, Double> tarifs = new LinkedHashMap<>();
+        String sql = "SELECT categorie::text AS cat, prix FROM tarif ORDER BY id_tarif";
+
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                tarifs.put(rs.getString("cat"), rs.getDouble("prix"));
+            }
+        } catch (SQLException e) {
+            System.err.println("Erreur findAllTarifs : " + e.getMessage());
+        }
+        return tarifs;
     }
 
     /** Ajoute une réservation */

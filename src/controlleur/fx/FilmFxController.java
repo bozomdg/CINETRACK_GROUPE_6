@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.ResourceBundle;
 
-import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -18,14 +17,15 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.scene.input.MouseEvent;
-
+import javafx.scene.layout.VBox;
+import modele.Compte;
 import modele.Film;
+import service.CompteService;
 import service.FilmService;
 
 public class FilmFxController implements Initializable {
 
-    // elements du fichier FXML
+    // ----- éléments du fichier FXML -----
     @FXML private TableView<Film> tableFilms;
     @FXML private TableColumn<Film, Integer> colId;
     @FXML private TableColumn<Film, String> colTitre;
@@ -35,85 +35,69 @@ public class FilmFxController implements Initializable {
 
     @FXML private ComboBox<String> comboFiltreGenre;
     @FXML private ComboBox<String> comboGenre;
-
     @FXML private TextField champTitre;
     @FXML private TextField champDuree;
     @FXML private TextField champSynopsis;
 
     @FXML private Label labelTitreFormulaire;
     @FXML private Label labelMessage;
+    @FXML private VBox panneauFormulaire;   // le panneau de droite (formulaire)
 
+    // ----- attributs -----
     private FilmService serviceFilm = new FilmService();
-
-    // id du film choisi pour la modification (-1 = aucun)
-    private int idFilmSelectionne = -1;
+    private CompteService compteService = new CompteService();
+    private Compte compteConnecte;
+    private int idFilmSelectionne = -1;     // -1 = aucun film sélectionné
 
     private ObservableList<String> listeGenres = FXCollections.observableArrayList(
             "Action", "Comédie", "Drame", "Horreur",
             "Science-Fiction", "Thriller", "Animation",
             "Documentaire", "Romance", "Aventure");
 
-    // ───── Droits : le caissier consulte seulement ─────────────────────────
-    private boolean lectureSeule = false;
-
-    /** Appelé par MainFxController : le caissier n'a pas le droit de modifier. */
-    public void setCompteConnecte(modele.Compte compte) {
-        lectureSeule = compte != null && "caissier".equalsIgnoreCase(compte.getRole());
-        if (lectureSeule) {
-            // on retire le panneau de formulaire (zone de droite du BorderPane)
-            javafx.scene.Node n = tableFilms;
-            while (n != null && !(n instanceof javafx.scene.layout.BorderPane)) {
-                n = n.getParent();
-            }
-            if (n != null) {
-                ((javafx.scene.layout.BorderPane) n).setRight(null);
-            }
+    // Le caissier peut seulement consulter : on cache le formulaire
+    public void setCompteConnecte(Compte compte) {
+        this.compteConnecte = compte;
+        if (compteService.estCaissier(compte)) {
+            panneauFormulaire.setVisible(false);
+            panneauFormulaire.setManaged(false);
         }
     }
 
-    private boolean refuserSiLectureSeule() {
-        if (lectureSeule) {
-            afficherMessage("Action non autorisée pour un caissier.", true);
-            return true;
-        }
-        return false;
-    }
-
-    // methode imposee par l'interface Initializable (le nom ne peut pas changer)
     @Override
-    public void initialize(URL emplacement, ResourceBundle ressources) {
-        // colonnes du tableau
+    public void initialize(URL url, ResourceBundle rb) {
+        // colonnes du tableau (le texte doit correspondre aux getters de Film)
         colId.setCellValueFactory(new PropertyValueFactory<>("idFilm"));
         colTitre.setCellValueFactory(new PropertyValueFactory<>("titre"));
         colGenre.setCellValueFactory(new PropertyValueFactory<>("genre"));
-        colDuree.setCellValueFactory(donnees -> new SimpleStringProperty(donnees.getValue().getDureeFormatee()));
+        colDuree.setCellValueFactory(new PropertyValueFactory<>("dureeFormatee"));
         colSynopsis.setCellValueFactory(new PropertyValueFactory<>("synopsis"));
 
         // liste des genres du formulaire
         comboGenre.setItems(listeGenres);
 
-        // liste des genres du filtre (avec "Tous les genres" en premier)
-        ObservableList<String> genresFiltre = FXCollections.observableArrayList("Tous les genres");
+        // liste des genres du filtre
+        ObservableList<String> genresFiltre = FXCollections.observableArrayList();
+        genresFiltre.add("Tous les genres");
         genresFiltre.addAll(listeGenres);
         comboFiltreGenre.setItems(genresFiltre);
-        comboFiltreGenre.getSelectionModel().selectFirst();
+        comboFiltreGenre.setValue("Tous les genres");
 
         chargerFilms();
     }
 
-    // charge les films dans le tableau (en tenant compte du filtre choisi)
+    // ----- affichage des films -----
     private void chargerFilms() {
         try {
-            String genreChoisi = comboFiltreGenre.getValue();
+            String genre = comboFiltreGenre.getValue();
             List<Film> films;
 
-            if (genreChoisi == null || genreChoisi.equals("Tous les genres")) {
+            if (genre == null || genre.equals("Tous les genres")) {
                 films = serviceFilm.recupererTousLesFilms();
             } else {
-                films = serviceFilm.rechercherParGenre(genreChoisi);
+                films = serviceFilm.rechercherParGenre(genre);
             }
-
             tableFilms.setItems(FXCollections.observableArrayList(films));
+
         } catch (Exception e) {
             afficherMessage("Erreur de chargement : " + e.getMessage(), true);
         }
@@ -127,48 +111,34 @@ public class FilmFxController implements Initializable {
 
     @FXML
     private void actionFiltrer() {
-        afficherMessage("", false);
         chargerFilms();
     }
 
-    // quand on clique sur une ligne du tableau, on remplit le formulaire
+    // clic sur une ligne du tableau : on remplit le formulaire
     @FXML
-    private void actionSelectionFilm(MouseEvent evenement) {
+    private void actionSelectionFilm() {
         Film film = tableFilms.getSelectionModel().getSelectedItem();
         if (film == null) {
             return;
         }
-
         idFilmSelectionne = film.getIdFilm();
         champTitre.setText(film.getTitre());
         comboGenre.setValue(film.getGenre());
         champDuree.setText(film.getDureeFormatee());
         champSynopsis.setText(film.getSynopsis());
-
         labelTitreFormulaire.setText("Modifier le film");
-        afficherMessage("Film sélectionné : " + film.getTitre(), false);
     }
 
+    // ----- ajouter / modifier / supprimer -----
     @FXML
     private void actionAjouter() {
-        if (refuserSiLectureSeule()) return;
-        String titre = champTitre.getText().trim();
-        String genre = comboGenre.getValue();
-        String duree = champDuree.getText().trim();
-        String synopsis = champSynopsis.getText().trim();
-
-        if (titre.isEmpty() || genre == null || duree.isEmpty()) {
-            afficherMessage("Titre, genre et durée sont obligatoires.", true);
-            return;
-        }
-
         try {
-            serviceFilm.ajouterFilm(titre, genre, duree, synopsis);
-
-            // le message vient en dernier, sinon il est effacé
+            compteService.verifierDroitGestion(compteConnecte);
+            serviceFilm.ajouterFilm(champTitre.getText(), comboGenre.getValue(),
+                    champDuree.getText(), champSynopsis.getText());
             viderFormulaire();
             chargerFilms();
-            afficherMessage("✔ Film ajouté avec succès.", false);
+            afficherMessage("Film ajouté avec succès.", false);
         } catch (Exception e) {
             afficherMessage("Erreur : " + e.getMessage(), true);
         }
@@ -176,28 +146,17 @@ public class FilmFxController implements Initializable {
 
     @FXML
     private void actionModifier() {
-        if (refuserSiLectureSeule()) return;
         if (idFilmSelectionne < 0) {
             afficherMessage("Sélectionnez un film dans le tableau.", true);
             return;
         }
-
-        String titre = champTitre.getText().trim();
-        String genre = comboGenre.getValue();
-        String duree = champDuree.getText().trim();
-        String synopsis = champSynopsis.getText().trim();
-
-        if (titre.isEmpty() || genre == null || duree.isEmpty()) {
-            afficherMessage("Titre, genre et durée sont obligatoires.", true);
-            return;
-        }
-
         try {
-            serviceFilm.modifierFilm(idFilmSelectionne, titre, genre, duree, synopsis);
-
+            compteService.verifierDroitGestion(compteConnecte);
+            serviceFilm.modifierFilm(idFilmSelectionne, champTitre.getText(),
+                    comboGenre.getValue(), champDuree.getText(), champSynopsis.getText());
             viderFormulaire();
             chargerFilms();
-            afficherMessage("✔ Film modifié avec succès.", false);
+            afficherMessage("Film modifié avec succès.", false);
         } catch (Exception e) {
             afficherMessage("Erreur : " + e.getMessage(), true);
         }
@@ -205,7 +164,6 @@ public class FilmFxController implements Initializable {
 
     @FXML
     private void actionSupprimer() {
-        if (refuserSiLectureSeule()) return;
         if (idFilmSelectionne < 0) {
             afficherMessage("Sélectionnez un film dans le tableau.", true);
             return;
@@ -213,19 +171,17 @@ public class FilmFxController implements Initializable {
 
         // confirmation avant de supprimer
         Alert alerte = new Alert(Alert.AlertType.CONFIRMATION);
-        alerte.setTitle("Confirmer la suppression");
+        alerte.setTitle("Confirmation");
         alerte.setHeaderText("Supprimer ce film ?");
-        alerte.setContentText("Cette action est irréversible.");
-
         Optional<ButtonType> reponse = alerte.showAndWait();
 
         if (reponse.isPresent() && reponse.get() == ButtonType.OK) {
             try {
+                compteService.verifierDroitGestion(compteConnecte);
                 serviceFilm.supprimerFilm(idFilmSelectionne);
-
                 viderFormulaire();
                 chargerFilms();
-                afficherMessage("✔ Film supprimé.", false);
+                afficherMessage("Film supprimé.", false);
             } catch (Exception e) {
                 afficherMessage("Erreur : " + e.getMessage(), true);
             }
@@ -237,38 +193,26 @@ public class FilmFxController implements Initializable {
         viderFormulaire();
     }
 
-    // remet le formulaire à zéro
+    // ----- méthodes utilitaires -----
+
     private void viderFormulaire() {
         idFilmSelectionne = -1;
         champTitre.clear();
-        comboGenre.getSelectionModel().clearSelection();
+        comboGenre.setValue(null);
         champDuree.clear();
         champSynopsis.clear();
         labelTitreFormulaire.setText("Ajouter un film");
         tableFilms.getSelectionModel().clearSelection();
-        afficherMessage("", false);
+        labelMessage.setText("");
     }
 
-    // affiche un message (rouge si erreur, vert sinon)
+    // message en rouge si erreur, en vert sinon
     private void afficherMessage(String message, boolean estErreur) {
         labelMessage.setText(message);
-        labelMessage.getStyleClass().removeAll("label-erreur", "label-succes");
-
-        if (!message.isEmpty()) {
-            if (estErreur) {
-                labelMessage.getStyleClass().add("label-erreur");
-            } else {
-                labelMessage.getStyleClass().add("label-succes");
-            }
+        if (estErreur) {
+            labelMessage.setStyle("-fx-text-fill: red;");
+        } else {
+            labelMessage.setStyle("-fx-text-fill: green;");
         }
     }
-
-    // Alias pour compatibilité
-    @FXML private void handleRafraichir() { actionRafraichir(); }
-    @FXML private void handleFiltrer() { actionFiltrer(); }
-    @FXML private void handleSelectionFilm(MouseEvent e) { actionSelectionFilm(e); }
-    @FXML private void handleAjouter() { actionAjouter(); }
-    @FXML private void handleModifier() { actionModifier(); }
-    @FXML private void handleSupprimer() { actionSupprimer(); }
-    @FXML private void handleVider() { actionVider(); }
 }

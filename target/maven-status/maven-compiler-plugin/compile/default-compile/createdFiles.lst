@@ -1,8 +1,11 @@
 controlleur\GestionComptesControleur$1.class
 dao\LogGestionnaireDaoImpl.class
+modele\Statistiques.class
 dao\FilmDaoImpl.class
 exception\NoteErreur.class
+controlleur\fx\PlanSalleDialog.class
 dao\CompteDaoImpl.class
+service\StatistiqueService.class
 modele\Film.class
 controlleur\fx\SalleFxController.class
 controlleur\fx\FilmFxController.class
@@ -14,8 +17,10 @@ service\SeanceService.class
 modele\Reservation.class
 controlleur\ConnexionControleur$1.class
 dao\CompteDaoInterface.class
+modele\Statistiques$LigneFilm.class
 vue\FenetreConnexion.class
 service\CompteService.class
+dao\StatistiqueDaoInterface.class
 dao\ReservationDaoImpl.class
 controlleur\FilmControleur.class
 modele\LogGestionnaire.class
@@ -36,7 +41,9 @@ dao\SalleDaoInterface.class
 vue\FenetreFilms.class
 modele\Compte.class
 controlleur\fx\GestionnaireFxController.class
+dao\StatistiqueDaoImpl.class
 controlleur\fx\SeanceFxController$1.class
+controlleur\fx\StatistiqueFxController.class
 dao\ReservationDaoInterface.class
 controlleur\fx\SeanceFxController.class
 vue\ModernUI$RoundedPanel.class
@@ -47,6 +54,7 @@ main\Main$FenetrePrincipaleApp.class
 vue\FenetrePrincipale.class
 vue\FenetrePrincipale$1.class
 dao\SalleDaoImpl.class
+modele\Statistiques$LigneSeance.class
 controlleur\fx\ConnexionFxController.class
 vue\FenetreGestionComptes.class
 modele\Seance.class
