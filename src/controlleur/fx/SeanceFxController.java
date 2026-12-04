@@ -5,12 +5,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.text.Normalizer;
 import java.util.ResourceBundle;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.Alert;
@@ -45,7 +50,7 @@ public class SeanceFxController implements Initializable {
     @FXML private TableColumn<Seance, Integer>     colPlaces;
     @FXML private TableColumn<Seance, String>      colStatut;
 
-    @FXML private TextField   champFiltreDate;
+    @FXML private TextField   champRecherche;
     @FXML private TextField   champIdFilm;
     @FXML private TextField   champIdSalle;
     @FXML private TextField   champDate;
@@ -71,6 +76,10 @@ public class SeanceFxController implements Initializable {
     private final CompteService compteService = new CompteService();
     /** id du film -> titre, pour afficher le nom du film dans le tableau */
     private final Map<Integer, String> titresFilms = new HashMap<>();
+    /** Toutes les séances + vue filtrée par la barre de recherche */
+    private final ObservableList<Seance> toutesSeances = FXCollections.observableArrayList();
+    private final FilteredList<Seance> seancesFiltrees = new FilteredList<>(toutesSeances, s -> true);
+    private static final Pattern DATE_JJ_MM_AAAA = Pattern.compile("^(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})$");
     private int idSeanceSelectionne = -1;
     private int placesDispoSelectionnee = 0;
     private modele.Compte compteConnecte;
@@ -135,7 +144,53 @@ public class SeanceFxController implements Initializable {
                 seanceService.getTarifsAffichage()));
         comboTarif.getSelectionModel().selectFirst();
 
+        // Recherche en direct : à chaque frappe, on filtre le tableau
+        tableSeances.setItems(seancesFiltrees);
+        champRecherche.textProperty().addListener((obs, ancien, nouveau) -> appliquerRecherche());
+
         chargerSeances();
+    }
+
+    // ───── Recherche ──────────────────────────────────────────────────────
+
+    /** Met en minuscules et retire les accents (« Éclair » trouve « eclair »). */
+    private static String normaliser(String texte) {
+        if (texte == null) return "";
+        return Normalizer.normalize(texte, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase()
+                .trim();
+    }
+
+    /** Applique le texte de la barre de recherche : titre du film, date ou heure. */
+    private void appliquerRecherche() {
+        String saisie = champRecherche.getText() == null ? "" : champRecherche.getText().trim();
+        if (saisie.isEmpty()) {
+            seancesFiltrees.setPredicate(s -> true);
+            return;
+        }
+
+        // Accepte aussi JJ/MM/AAAA : converti en AAAA-MM-JJ
+        Matcher m = DATE_JJ_MM_AAAA.matcher(saisie);
+        final String saisieDate = m.matches()
+                ? String.format("%s-%02d-%02d", m.group(3),
+                Integer.parseInt(m.group(2)), Integer.parseInt(m.group(1)))
+                : saisie;
+        final String recherche = normaliser(saisie);
+
+        seancesFiltrees.setPredicate(seance -> {
+            String titre = normaliser(titresFilms.getOrDefault(seance.getIdFilm(), ""));
+            String date = seance.getDateSeance() == null ? "" : seance.getDateSeance();
+            String heure = seance.getHeure() == null ? "" : seance.getHeure();
+            return titre.contains(recherche)
+                    || date.contains(saisieDate)
+                    || heure.contains(recherche);
+        });
+    }
+
+    @FXML
+    private void handleEffacerRecherche() {
+        champRecherche.clear();
     }
 
     // ───── Chargement ─────────────────────────────────────────────────────
@@ -156,10 +211,11 @@ public class SeanceFxController implements Initializable {
         chargerTitresFilms();
         try {
             List<Seance> seances = seanceService.getAllSeances();
-            tableSeances.setItems(FXCollections.observableArrayList(seances));
+            toutesSeances.setAll(seances);
+            appliquerRecherche();
             // Resélectionne la séance active si elle est toujours dans la liste
             if (idSeanceSelectionne > 0) {
-                for (Seance item : seances) {
+                for (Seance item : seancesFiltrees) {
                     if (item.getIdSeance() == idSeanceSelectionne) {
                         tableSeances.getSelectionModel().select(item);
                         break;
@@ -177,22 +233,6 @@ public class SeanceFxController implements Initializable {
         viderFormulaire();
         chargerSeances();
         afficherMessage("", false);
-    }
-
-    @FXML
-    private void handleFiltrerDate() {
-        String date = champFiltreDate.getText().trim();
-        if (date.isEmpty()) {
-            chargerSeances();
-            return;
-        }
-        try {
-            chargerTitresFilms();
-            List<Seance> seances = seanceService.getSeancesParDate(date);
-            tableSeances.setItems(FXCollections.observableArrayList(seances));
-        } catch (Exception e) {
-            afficherMessage("Erreur filtre : " + e.getMessage(), true);
-        }
     }
 
     @FXML
