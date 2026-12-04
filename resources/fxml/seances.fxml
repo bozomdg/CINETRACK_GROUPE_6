@@ -20,15 +20,14 @@
                 <Label text="  Gestion des Séances" styleClass="label-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
 
-                <!-- Filtre par date -->
-                <Label text="Date :" styleClass="label-muted"/>
-                <TextField fx:id="champFiltreDate"
-                           promptText="AAAA-MM-JJ"
+                <!-- Recherche par nom de film ou par date -->
+                <TextField fx:id="champRecherche"
+                           promptText="Rechercher : film ou date (AAAA-MM-JJ / JJ/MM/AAAA)"
                            styleClass="text-field-modern"
-                           prefWidth="130"/>
-                <Button text="Filtrer"
+                           prefWidth="330"/>
+                <Button text="Effacer"
                         styleClass="btn-secondary"
-                        onAction="#handleFiltrerDate"
+                        onAction="#handleEffacerRecherche"
                         style="-fx-padding: 7 14 7 14;"/>
 
                 <Button text="  Rafraîchir"
