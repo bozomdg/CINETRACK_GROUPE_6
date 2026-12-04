@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- Vue gestion des séances — CinéTrack -->
+<!-- Contrôleur : controlleur.fx.SeanceFxController -->
+<BorderPane xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="controlleur.fx.SeanceFxController"
+            stylesheets="@../css/style.css"
+            style="-fx-background-color: #f8f9fa;">
+
+    <!-- EN-TÊTE DE LA VUE -->
+    <top>
+        <VBox style="-fx-background-color: white; -fx-border-color: #dee2e6; -fx-border-width: 0 0 1 0;">
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <padding><Insets top="16" right="20" bottom="16" left="20"/></padding>
+
+                <Label text="  Gestion des Séances" styleClass="label-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+
+                <!-- Recherche par nom de film ou par date -->
+                <TextField fx:id="champRecherche"
+                           promptText="Rechercher : film ou date (AAAA-MM-JJ / JJ/MM/AAAA)"
+                           styleClass="text-field-modern"
+                           prefWidth="330"/>
+                <Button text="Effacer"
+                        styleClass="btn-secondary"
+                        onAction="#handleEffacerRecherche"
+                        style="-fx-padding: 7 14 7 14;"/>
+
+                <Button text="  Rafraîchir"
+                        styleClass="btn-secondary"
+                        onAction="#handleRafraichir"
+                        style="-fx-padding: 7 14 7 14;"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <!-- TABLEAU DES SÉANCES -->
+    <center>
+        <VBox spacing="0" style="-fx-background-color: #f8f9fa;">
+            <padding><Insets top="16" right="16" bottom="0" left="16"/></padding>
+
+            <TableView fx:id="tableSeances"
+                       styleClass="table-view"
+                       VBox.vgrow="ALWAYS"
+                       onMouseClicked="#handleSelectionSeance">
+                <columns>
+                    <TableColumn fx:id="colIdSeance"    text="ID"       prefWidth="50"/>
+                    <TableColumn fx:id="colIdFilm"      text="Film"     prefWidth="200"/>
+                    <TableColumn fx:id="colIdSalle"     text="Salle ID" prefWidth="80"/>
+                    <TableColumn fx:id="colDate"        text="Date"     prefWidth="120"/>
+                    <TableColumn fx:id="colHeure"       text="Heure"    prefWidth="90"/>
+                    <TableColumn fx:id="colPlaces"      text="Places"   prefWidth="80"/>
+                    <TableColumn fx:id="colStatut"      text="Statut des places" prefWidth="140"/>
+                </columns>
+                <placeholder>
+                    <Label text="Aucune séance trouvée." styleClass="label-muted"/>
+                </placeholder>
+            </TableView>
+        </VBox>
+    </center>
+
+    <!-- PANNEAU DROIT : Formulaire -->
+    <right>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER"
+                    style="-fx-background-color: white; -fx-border-color: #dee2e6; -fx-border-width: 0 0 0 1;">
+            <VBox spacing="12" prefWidth="260"
+                  style="-fx-background-color: white; -fx-padding: 20;">
+
+                <!-- Zone de gestion des séances (masquée pour le caissier) -->
+                <VBox fx:id="boxFormSeance" spacing="12">
+                    <Label fx:id="labelTitreFormulaire"
+                           text="Ajouter une séance"
+                           styleClass="label-subtitle"/>
+                    <Separator/>
+
+                    <Label text="ID Film *" styleClass="label-champ"/>
+                    <TextField fx:id="champIdFilm"
+                               promptText="ID du film"
+                               styleClass="text-field-modern"/>
+
+                    <Label text="ID Salle *" styleClass="label-champ"/>
+                    <TextField fx:id="champIdSalle"
+                               promptText="ID de la salle"
+                               styleClass="text-field-modern"/>
+
+                    <Label text="Date (AAAA-MM-JJ) *" styleClass="label-champ"/>
+                    <TextField fx:id="champDate"
+                               promptText="2026-11-20"
+                               styleClass="text-field-modern"/>
+
+                    <Label text="Heure (HH:MM) *" styleClass="label-champ"/>
+                    <TextField fx:id="champHeure"
+                               promptText="14:30"
+                               styleClass="text-field-modern"/>
+                </VBox>
+
+                <Label fx:id="labelMessage"
+                       text=""
+                       wrapText="true"
+                       style="-fx-min-height: 20px;"/>
+
+                <!-- Boutons de gestion (masqués pour le caissier) -->
+                <VBox fx:id="boxBoutonsSeance" spacing="12">
+                    <Button text="  Ajouter"
+                            styleClass="btn-success"
+                            onAction="#handleAjouter"
+                            prefWidth="Infinity"
+                            style="-fx-padding: 9 0 9 0;">
+                        <VBox.margin><Insets top="6"/></VBox.margin>
+                    </Button>
+
+                    <Button text="  Modifier"
+                            styleClass="btn-warning"
+                            onAction="#handleModifier"
+                            prefWidth="Infinity"
+                            style="-fx-padding: 9 0 9 0;"/>
+
+                    <Button text="  Supprimer"
+                            styleClass="btn-danger"
+                            onAction="#handleSupprimer"
+                            prefWidth="Infinity"
+                            style="-fx-padding: 9 0 9 0;"/>
+
+                    <Button text="Vider"
+                            styleClass="btn-secondary"
+                            onAction="#handleVider"
+                            prefWidth="Infinity"
+                            style="-fx-padding: 7 0 7 0;">
+                        <VBox.margin><Insets top="4" bottom="10"/></VBox.margin>
+                    </Button>
+                    <Separator/>
+                </VBox>
+
+                <!-- SECTION RÉSERVATION -->
+                <Label text="  Réservation de places" styleClass="label-subtitle"/>
+                <Label text="(Sélectionnez d'abord une séance)" styleClass="label-muted"/>
+
+                <Label text="Nom client *" styleClass="label-champ"/>
+                <TextField fx:id="champNomClient"
+                           promptText="Ex: Dupont"
+                           styleClass="text-field-modern"/>
+
+                <Label text="Prénom client *" styleClass="label-champ"/>
+                <TextField fx:id="champPrenomClient"
+                           promptText="Ex: Jean"
+                           styleClass="text-field-modern"/>
+
+                <Label text="Nombre de places *" styleClass="label-champ"/>
+                <TextField fx:id="champNbPlaces"
+                           promptText="Ex: 2"
+                           styleClass="text-field-modern"/>
+
+                <Label text="Tarif / Statut client *" styleClass="label-champ"/>
+                <ComboBox fx:id="comboTarif"
+                          prefWidth="Infinity"
+                          styleClass="combo-box"/>
+
+                <!-- Choix des places sur le plan de salle -->
+                <Button text="  Choisir les places sur le plan"
+                        styleClass="btn-success"
+                        onAction="#handleChoisirPlaces"
+                        prefWidth="Infinity"
+                        style="-fx-padding: 9 0 9 0;">
+                    <VBox.margin><Insets top="6"/></VBox.margin>
+                </Button>
+
+                <!-- Places choisies sur le plan (en attente de confirmation) -->
+                <Label fx:id="labelPlacesChoisies" text="" wrapText="true" styleClass="label-muted"/>
+
+                <Button text="  Confirmer la réservation"
+                        styleClass="btn-primary"
+                        onAction="#handleReserver"
+                        prefWidth="Infinity"
+                        style="-fx-padding: 9 0 9 0;"/>
+
+                <Button text="  Voir les réservations"
+                        styleClass="btn-secondary"
+                        onAction="#handleVoirReservations"
+                        prefWidth="Infinity"
+                        style="-fx-padding: 7 0 7 0;"/>
+            </VBox>
+        </ScrollPane>
+    </right>
+</BorderPane>
